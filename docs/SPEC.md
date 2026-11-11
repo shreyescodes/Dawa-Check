@@ -10,7 +10,14 @@ Written 11 Nov 2026. Audience: Claude Code and the human maintainer. "DawaCheck"
 
 **Problem.** Patients are usually handed a branded prescription and never learn that same-formulation alternatives — including government Jan Aushadhi generics — often cost a fraction. The information exists, but in fragments.
 
-**This is not a first-mover play.** As of the last check, existing tools include: NPPA's own *Pharma Sahi Daam* app (official price check and complaint flow), Medkart's substitute/price-compare tool, MediSaathi (prescription OCR + price comparison across online pharmacies), and generic e-commerce players (Truemeds, Dava India, SayaCare, Medbuzz). Phase 0 re-verifies all of this.
+**This is not a first-mover play.** Re-checked in Phase 0 on 2026-11-11 (evidence in `docs/phase-0/competitive-check.md`):
+- NPPA's *Pharma Sahi Daam* is a maintained web portal and app. It already shows brand prices, NPPA ceiling prices with their notification numbers, other available brands for a formulation, and a complaint flow (Pharma Jan Samadhan).
+- *MediSaathi* already offers prescription upload with OCR, alternatives grouped by salt and strength, and price comparison across seven online pharmacies. It is ad-funded, closed source and English-only.
+- Medkart's compare tool compares a medicine against Medkart's own prices; Medkart sells medicines.
+- PMBI's *Jan Aushadhi Sugam* app and website already locate Kendras.
+- Generic e-commerce players (Truemeds, Dava India, SayaCare, Medbuzz) were not re-checked.
+
+**Positioning.** An open-source, ad-free companion to the government's own tools: read a prescription, show the exact same-formulation Jan Aushadhi option and the official ceiling price where one exists, and give the patient a card to show the pharmacist, in English or Hindi. No claim of "first" or "only".
 
 **Differentiation (soft moats — be honest about it):**
 1. Neutral: no checkout, no ads, no affiliate links.
@@ -19,6 +26,8 @@ Written 11 Nov 2026. Audience: Claude Code and the human maintainer. "DawaCheck"
 4. Prescription-first: scan → confirm → full analysis, with a human confirmation step.
 5. "Pharmacist card": the exact salt + strength + form to ask for, in English and Hindi.
 6. Jan Aushadhi store finder.
+
+Phase 0 verdict on these six: 1 holds against commercial tools but is not unique (the NPPA tool is also neutral); 2 holds except for brand MRPs, which have no official bulk source; 3 holds for code, while open data depends on PMBI's permission; 4 is weaker than hoped, since MediSaathi also reads prescriptions; 5 holds; 6 is not a differentiator alone. The combination is what no product read offers.
 
 The real moat is trust and community-curated data, not technology.
 
