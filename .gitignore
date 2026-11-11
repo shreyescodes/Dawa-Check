@@ -1,0 +1,19 @@
+# OS / editor
+.DS_Store
+
+# Secrets — never commit (CLAUDE.md rule 9). Only .env.example is tracked.
+.env
+.env.*
+!.env.example
+
+# Local, uncommitted working area (Phase 0 samples, throwaway scripts, notes)
+.local/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Node
+node_modules/
+.next/
