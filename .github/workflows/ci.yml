@@ -1,0 +1,114 @@
+# Runs on every pull request and on pushes to main.
+# Actions are pinned to a commit, with the release in a comment, so a moved tag
+# cannot change what runs here. Dependabot proposes updates.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.7"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  backend:
+    name: Backend - lint, types, architecture, unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: make check
+
+  integration:
+    name: Integration - PostgreSQL 16, coverage floor
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dawacheck
+          POSTGRES_PASSWORD: dawacheck
+          POSTGRES_DB: dawacheck_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dawacheck -d dawacheck_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://dawacheck:dawacheck@localhost:5432/dawacheck_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      # Every test, unit and integration, against the service container above.
+      - run: uv run pytest --cov --cov-report=term-missing:skip-covered --cov-fail-under=80
+
+  web:
+    name: Web - lint, types, build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm --dir apps/web install --frozen-lockfile
+      - run: make web-check
+
+  stack:
+    name: Stack - build images, start everything, smoke test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and start the whole stack
+        run: docker compose up --build --detach --wait
+      - name: API is alive and ready
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8010/healthz
+          curl --fail --silent --show-error http://127.0.0.1:8010/readyz
+      - name: Web page reports the API as ready
+        run: curl --fail --silent --show-error http://127.0.0.1:3000/ | grep --quiet "API and database are ready."
+      - name: Containers do not run as root
+        run: |
+          test "$(docker compose exec -T api id -u)" != "0"
+          test "$(docker compose exec -T web id -u)" != "0"
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
+
+  secrets:
+    name: Secret scan - gitleaks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history, not only the latest commit
+      - name: Scan the repository history for secrets
+        run: >-
+          docker run --rm --volume "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --redact --no-banner
