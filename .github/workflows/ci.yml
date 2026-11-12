@@ -84,12 +84,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build and start the whole stack
         run: docker compose up --build --detach --wait
+      # The retries cover the second or two a server needs after its container
+      # starts. A real failure still fails the job once the retries run out.
       - name: API is alive and ready
         run: |
-          curl --fail --silent --show-error http://127.0.0.1:8010/healthz
-          curl --fail --silent --show-error http://127.0.0.1:8010/readyz
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:8010/healthz
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:8010/readyz
       - name: Web page reports the API as ready
-        run: curl --fail --silent --show-error http://127.0.0.1:3000/ | grep --quiet "API and database are ready."
+        run: >-
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2
+          http://127.0.0.1:3000/ | grep --quiet "API and database are ready."
       - name: Containers do not run as root
         run: |
           test "$(docker compose exec -T api id -u)" != "0"
