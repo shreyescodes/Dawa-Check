@@ -1,0 +1,62 @@
+# DawaCheck developer commands. Run `make help` for the list.
+# CLAUDE.md's "Commands" section mirrors this file; keep the two in step.
+
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+COMPOSE := docker compose
+WEB := pnpm --dir apps/web
+
+# The integration suite runs migrations up and down, so it gets its own database.
+TEST_DATABASE_URL ?= postgresql://dawacheck:dawacheck@localhost:55432/dawacheck_test
+
+.PHONY: help setup dev check fmt db-up test-int test-all db-reset web-check eval pipeline down
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
+
+setup: ## Install Python and web dependencies and the git hooks
+	uv sync
+	$(WEB) install
+	uv run pre-commit install
+
+dev: ## Run the whole stack: database, migrations, API (:8000), web (:3000)
+	$(COMPOSE) up --build
+
+down: ## Stop the stack (keeps the database volume)
+	$(COMPOSE) down
+
+check: ## Lint, format check, strict types, architecture contracts, unit tests
+	uv run ruff check .
+	uv run ruff format --check .
+	uv run mypy
+	uv run lint-imports
+	uv run pytest -m "not integration" --cov --cov-report=term-missing:skip-covered
+
+fmt: ## Auto-fix lint findings and format
+	uv run ruff check --fix .
+	uv run ruff format .
+
+db-up: ## Start the database and wait until it accepts connections
+	$(COMPOSE) up -d --wait db
+	@$(COMPOSE) exec -T db createdb -U dawacheck dawacheck_test 2>/dev/null || true
+
+test-int: db-up ## Integration tests against a real PostgreSQL
+	TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest -m integration
+
+test-all: db-up ## Every test, with the 80% coverage floor (what CI runs)
+	TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest --cov --cov-report=term-missing:skip-covered --cov-fail-under=80
+
+db-reset: db-up ## Drop and rebuild the local database schema (local only)
+	uv run dawacheck db reset --yes
+
+web-check: ## Web lint, type check and production build
+	$(WEB) lint
+	$(WEB) typecheck
+	$(WEB) build
+
+eval: ## OCR evaluation (arrives in Phase 6; fails until then)
+	uv run dawacheck eval run
+
+pipeline: ## Run the data pipeline: make pipeline SOURCE=nppa (arrives in Phase 3)
+	@test -n "$(SOURCE)" || { echo "usage: make pipeline SOURCE=<source>"; exit 64; }
+	uv run dawacheck pipeline run --source $(SOURCE)

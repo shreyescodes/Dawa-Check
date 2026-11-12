@@ -13,6 +13,15 @@
 __pycache__/
 *.py[cod]
 .venv/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.import_linter_cache/
+dist/
+*.egg-info/
 
 # Node
 node_modules/

@@ -1,0 +1,25 @@
+# Local development stack. `make dev` runs all of it; `make db-up` only the database.
+# Credentials here are for a database that listens on localhost only.
+# Host ports avoid the usual defaults (5432, 8000), which other local projects
+# and a system PostgreSQL often hold. Override with DAWACHECK_*_PORT if needed.
+name: dawacheck
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dawacheck
+      POSTGRES_PASSWORD: dawacheck
+      POSTGRES_DB: dawacheck
+    ports:
+      - "127.0.0.1:${DAWACHECK_DB_PORT:-55432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dawacheck -d dawacheck"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
