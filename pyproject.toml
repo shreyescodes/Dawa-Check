@@ -1,0 +1,143 @@
+[project]
+name = "dawacheck"
+version = "0.1.0"
+description = "Neutral medicine-price information for Indian patients: same-formulation alternatives, NPPA ceiling prices, Jan Aushadhi Kendras."
+authors = [{ name = "Shreyas" }]
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.162.5",
+    "pydantic>=2.14.3",
+    "pydantic-settings>=2.16.2",
+    "sqlalchemy[asyncio]>=2.1.8",
+    "structlog>=26.1.0",
+    "typer>=0.29.1",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[project.scripts]
+dawacheck = "dawacheck.cli.main:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.16.0",
+    "import-linter>=2.16",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.4",
+]
+
+# --- Lint and format -------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",  # pycodestyle, pyflakes
+    "I",            # import order
+    "B",            # likely bugs
+    "UP",           # modern syntax
+    "SIM",          # simplifications
+    "RUF",          # ruff-specific
+    "ASYNC",        # async pitfalls
+    "S",            # security (bandit)
+    "DTZ",          # naive datetimes: all times are UTC (CLAUDE.md)
+    "T20",          # no print(): use the structured logger
+    "PT",           # pytest style
+    "C4", "PIE",
+    "TID",          # tidy imports
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is how pytest works
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.isort]
+known-first-party = ["dawacheck", "tests"]
+
+# --- Types -----------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+mypy_path = "src"
+
+# --- Tests -----------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
+xfail_strict = true
+filterwarnings = ["error"]
+markers = [
+    "integration: needs a running PostgreSQL; run with `make test-int`",
+]
+
+[tool.coverage.run]
+source = ["src/dawacheck"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
+
+# --- Architecture contracts (ADR-001) --------------------------------------
+# `make check` and CI run `lint-imports`. tests/arch proves each contract
+# actually fails when violated.
+[tool.importlinter]
+root_package = "dawacheck"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: api/cli -> services/ingest/ocr -> domain"
+type = "layers"
+layers = [
+    "dawacheck.api : dawacheck.cli",
+    "dawacheck.services : dawacheck.ingest : dawacheck.ocr",
+    "dawacheck.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain is pure: no I/O libraries and no infrastructure"
+type = "forbidden"
+source_modules = ["dawacheck.domain"]
+forbidden_modules = [
+    "dawacheck.core",
+    "dawacheck.db",
+    "sqlalchemy",
+    "asyncpg",
+    "alembic",
+    "fastapi",
+    "starlette",
+    "uvicorn",
+    "httpx",
+    "structlog",
+    "typer",
+    "pydantic_settings",
+]
+
+[[tool.importlinter.contracts]]
+name = "Infrastructure does not reach upwards"
+type = "forbidden"
+source_modules = ["dawacheck.core", "dawacheck.db"]
+forbidden_modules = [
+    "dawacheck.api",
+    "dawacheck.cli",
+    "dawacheck.services",
+    "dawacheck.ingest",
+    "dawacheck.ocr",
+]

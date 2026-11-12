@@ -23,3 +23,25 @@ The current models reject non-default sampling parameters, and the default model
 ### 5. "What did you find that you were not looking for?"
 
 A government publication called Common Drug Codes for India, which maps 93,911 branded medicines to generic medicines. The spec assumed no official brand-to-composition database existed. I found it through a search for scraped datasets I intended to rule out. I have not read its licence, so it is recorded as a lead with a named next step, not as a solution. See `docs/data-sources.md` ("New") and gate G2 in `docs/PLAN.md`.
+
+## Phase 1 — Foundation
+
+### 1. "What is the difference between a liveness check and a readiness check, and why does it matter?"
+
+Liveness asks whether the process is running. Readiness asks whether it can serve requests right now. If liveness checked the database, a one-minute database outage would make the platform restart every API container: that fixes nothing and slows recovery. Here `/healthz` touches nothing, and `/readyz` runs `SELECT 1` with a two-second limit (`src/dawacheck/api/health.py`). I tested it by stopping the real database: `/healthz` stayed 200, `/readyz` turned into a 503, and it recovered within a second of the database coming back.
+
+### 2. "How do you know your layering rules are actually enforced?"
+
+Three import-linter contracts in `pyproject.toml` run in `make check` and in CI. But a check that can never fail proves nothing. So `tests/arch/test_import_contracts.py` copies the code, plants one forbidden import at a time (five cases, such as `import sqlalchemy` inside `domain`) and requires the matching contract to report it broken. ADR-001 records the rules.
+
+### 3. "This app handles health data. How do you keep it out of your logs?"
+
+By deciding what a log line may contain, and testing each rule (`tests/unit/test_logging.py`, `tests/unit/test_api_request_context.py`). The request log records the route template, such as `/v1/reports/{id}`, never the real path or query string. No client IP address is logged. Tracebacks never include local variables, which could hold text read from a prescription. The web server's own access log is off. One rule came from a failing test: the HTTP client library was logging every full URL, so third-party loggers are now limited to warnings, apart from two that only report start-up and migrations.
+
+### 4. "Why do your migrations run as a separate step instead of when the API starts?"
+
+If every API container migrated on start-up, two containers starting together could both try to change the schema at once. In `docker-compose.yml` a one-shot `migrate` service runs `dawacheck db upgrade`, and the API waits for it to finish successfully. The same release-step pattern carries over to deployment in Phase 9. Every migration is tested up, down and up again against a real PostgreSQL (`tests/integration/test_database.py`).
+
+### 5. "Your Docker build hung. How did you find the cause?"
+
+The build output was piped through `tail`, which prints nothing until the command ends, so a hang looked like silence. I re-ran it writing the full log to a file and read the file while it ran. Every layer was cached except one: a helper image from GitHub's container registry, stuck at 0 of 18 MB. Rather than depend on a second registry, the API image now installs that tool from PyPI, where every other Python dependency already comes from. The lesson: make a slow step observable before guessing at its cause.

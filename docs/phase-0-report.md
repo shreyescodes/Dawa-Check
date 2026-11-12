@@ -20,16 +20,24 @@ Start Phases 1 and 2 and the NPPA half of Phase 3 now. Do not build or publish a
 
 The SPEC's own go/no-go test (§4.2) was: if neither NPPA nor PMBI yields structured, redistributable data, fall back to hand-curation. NPPA passes. PMBI yields structured data that is not yet redistributable. So the test is half met, which is why the recommendation is conditional.
 
-## Decisions needed from the owner
+## Decisions needed from the owner, and their outcome
 
-1. **Approve the conditional go**, or stop here.
-2. **The proposed SPEC edits** in `phase-0/claims-safety-review.md` §7 (nine items). Phase 2 implements R1, so items 1–4 are needed first.
-3. **User-entered MRP as the basis for savings** (PLAN.md, "What changes", item 1). This changes the product: without it there is no savings figure for brands.
-4. **Launch budget** of about ₹2,700–3,300 a month, or a different hosting choice (ADR-003).
-5. **Licences**: Apache-2.0 for code and CC BY 4.0 for data we author (ADR-005).
-6. **Whether to ask the OCR provider for zero data retention.** It needs a sales conversation. Without it, images are deleted by the provider within 30 days.
-7. **The contact URL** the pipeline announces in its User-Agent (normally the public repository).
-8. **Git identity.** Commits use a repo-local name and the account e-mail. That e-mail becomes public when the repository is pushed; say if a GitHub no-reply address should replace it. History is unpushed, so it can still be rewritten.
+Reviewed with the owner on 2026-11-12.
+
+| # | Decision | Outcome |
+|---|---|---|
+| 1 | Approve the conditional go, or stop | **Approved: conditional go.** Phase 0 merged as pull request #1 |
+| 2 | The nine proposed SPEC edits (`phase-0/claims-safety-review.md` §7) | **All nine approved** and applied to `docs/SPEC.md` |
+| 3 | User-entered MRP as the basis for savings | **Approved.** The patient types the MRP; it is never stored |
+| 4 | Launch budget of about ₹2,700–3,300 a month, or a different hosting choice (ADR-003) | **Open.** Not needed until Phase 9 |
+| 5 | Licences (ADR-005) | **Code: Apache-2.0, decided.** Data licence still open |
+| 6 | Whether to ask the OCR provider for zero data retention | **Open.** Needed before Phase 6 ships |
+| 7 | The contact URL the pipeline announces | **Open.** Needed before Phase 3 fetches anything |
+| 8 | Git identity on commits | **Decided:** keep the account e-mail. The repository is private |
+
+Also decided: CI runs on GitHub from Phase 1; the repository is `shreyescodes/Dawa-Check` (private).
+
+Not yet put to the owner: the OCR corrections to SPEC §5 listed in `phase-0/ocr-feasibility.md` §2. They are needed before Phase 6.
 
 ## Human-only tasks found
 

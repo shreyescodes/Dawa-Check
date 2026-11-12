@@ -79,14 +79,26 @@ flowchart LR
 ## 2. Truthful-claims policy (product, copy and press statistics)
 
 **Terminology.**
-- **MRP** — the legal *maximum* retail price per pack, taxes included. A pharmacy may sell below it. We do not know what anyone actually paid.
-- **NPPA ceiling price** — the NPPA-notified maximum price per unit, excluding GST, for *scheduled* formulations under DPCO 2013; revised annually with WPI (VERIFY).
+- **MRP** — the legal *maximum* retail price per pack, taxes included (DPCO 2013 para 2(1)(r): "the ceiling price or the retail price plus local taxes and duties as applicable"). A pharmacy may sell below it. We do not know what anyone actually paid.
+- **NPPA ceiling price** — the NPPA-notified maximum price per unit, excluding GST, for *scheduled* formulations under DPCO 2013; revised every year on 1 April in line with WPI, up or down (para 16). Verified in Phase 0: the 2026 revision is S.O. 1575(E), +0.64956%.
 - **Same-formulation alternative**, **price spread**, **potential saving** — the only comparison vocabulary used in UI and press material.
 
 **Rules**
-- **R1 — `above_ceiling` flag.** Show only if *all* hold: the formulation is scheduled with a ceiling price valid on the product's price-list date; units match exactly; the MRP record is < 12 months old; and `mrp_unit > ceiling_unit × (1 + gst_max) × (1 + tol)`, where `gst_max` is the highest GST rate that could apply (VERIFY current and historical rates; default 12% if unknown) and `tol` defaults to 1%. Copy: "The listed MRP appears to exceed the NPPA ceiling price for this formulation. Prices change — please verify on NPPA's Pharma Sahi Daam. You can report it via NPPA's complaint channel (VERIFY current name/URL)." Never shown for non-scheduled formulations.
-- **R2 — Non-scheduled formulations.** MRP increases are legally limited to ~10% per year (VERIFY). We show price spread only, never a violation flag.
-- **R3 — Savings.** `(confirmed product unit price − alternative unit price) × quantity`. If quantity is unknown, show per-unit and per-pack only. Always "potential". Show the formula behind an info icon and state: "compares listed MRPs; pharmacies may offer discounts".
+- **R1 — `above_ceiling` flag.** (Revised 2026-11-12 after the Phase 0 claims review; owner-approved.) Show only if *all* hold:
+  - the formulation is scheduled, with a ceiling price valid on the date of the MRP being compared;
+  - that ceiling was notified **at least 60 days** before that date. DPCO 2013 paras 13(1) and 16(4) give manufacturers 45 days to bring stock already in the market in line; 60 adds a margin;
+  - strength, dosage form and unit match exactly;
+  - the product is **not** an injection, an inhalation product, or a formulation with a separately notified or pack-specific price. Such products may hold their own approved price (para 11(3));
+  - the MRP is < 12 months old;
+  - `mrp_unit > ceiling_unit × (1 + gst) × (1 + tol)`, where `gst` comes from the dated `gst_rate` table (5% from 22 Sep 2025, 12% before; if the date of the MRP is unknown use 12%, the highest rate that has applied) and `tol` defaults to 1%.
+
+  Copy for an officially published MRP: "The listed MRP appears to exceed the NPPA ceiling price for this formulation. Some products have a separately approved price, and prices change — please verify on NPPA's Pharma Sahi Daam."
+
+  **When the MRP was typed by the user, that wording is never shown.** Show the ceiling, the arithmetic, and: "The price you entered is higher than the NPPA ceiling price plus GST for this formulation. Please re-check the pack size and MRP, then verify on Pharma Sahi Daam." Only after the user confirms the pack details, add: "If the price on your pack still looks higher, NPPA takes reports through Pharma Jan Samadhan (helpline 1800 111 255)."
+
+  Never shown for non-scheduled formulations. An MRP below ceiling × (1 + GST) is normal and is never described as a discount.
+- **R2 — Non-scheduled formulations.** A manufacturer may not raise the MRP by more than ten percent in any twelve months (DPCO 2013 para 20). We show price spread only, never a violation flag.
+- **R3 — Savings.** `(confirmed product unit price − alternative unit price) × quantity`. The confirmed product's price is the MRP the user reads off their own pack and types in, because no official bulk source of brand MRPs exists (decided 2026-11-12). It is used for the calculation only and is never stored or logged. If no MRP is entered, show the alternative's price and the ceiling price with no subtraction. If quantity is unknown, show per-unit and per-pack only. Always "potential". Show the formula behind an info icon and state: "Compares the MRP you entered with the listed Jan Aushadhi MRP. Pharmacies may charge less than MRP."
 - **R4 — Language.** No "overcharge", "scam", "fraud", "loot". No naming-and-shaming of manufacturers or pharmacies. No quality claims about any product unless sourced to an official document that is linked.
 - **R5 — Aggregate statistics** ("we analysed 10 prescriptions…") must be reproducible from `analysis/` (scripts + committed inputs), published with methodology, and reviewed against R4 before publishing.
 - **R6 — Corrections.** `/data` has "Report an error". Acknowledge within 72 hours; fix or explain publicly in `CHANGELOG-data.md`.
@@ -100,7 +112,7 @@ flowchart LR
 - `ingredient(inn_name, synonyms[], atc_code?)`, `salt_form(ingredient_id, name)`.
 - `formulation(key, dosage_form, release, route, is_scheduled, nlem_ref?)` + `formulation_component(ingredient_id, salt_form_id?, strength_value, strength_unit, per_value, per_unit)`. `key` is canonical, e.g. `metformin|500mg|tablet|ir|oral`; combination products have sorted components.
 - `product(formulation_id?, brand_name, manufacturer?, channel{brand|jan_aushadhi|generic}, pack_qty, pack_unit, pack_desc, mapping_source{official_list|curated_csv|parser_inferred}, mapping_confidence, source_ref)`.
-- `price(product_id, mrp_pack, mrp_unit, valid_from, valid_to, retrieved_at, raw_artifact_id)` — SCD2. Money columns are `NUMERIC(12,4)`.
+- `price(product_id, mrp_pack, mrp_unit, valid_from, valid_to, retrieved_at, raw_artifact_id)` — SCD2. Money columns are `NUMERIC(12,4)`. Holds officially published MRPs only (Jan Aushadhi, NPPA lists). A branded product's MRP is typed by the user at analysis time and never stored (§2 R3).
 - `ceiling_price(formulation_id, unit_price_ex_gst, unit, notification_ref, valid_from, valid_to, raw_artifact_id)`; `gst_rate(scope, rate, valid_from, valid_to, source_ref)`.
 - `caution_flag(formulation_id|ingredient_id, kind{nti|biologic|device|controlled|antimicrobial|other}, text_en, text_hi, source_ref)`.
 - `store(kendra_code, name, address, state, district, pincode, geom, geocode_confidence, last_seen_at)`; `pincode(pincode, lat, lng, state, district)`.
@@ -108,7 +120,7 @@ flowchart LR
 - `match_review_queue` — low-confidence or unparsed rows awaiting human curation.
 
 **Equivalence tiers (DECIDED)**
-- **Tier A (substitute):** same base-ingredient set, same strength per unit, same dosage form, same release type, same route. Salt forms may differ only if listed with a source in `data/curation/salt_form_equivalence.csv`; otherwise the pair is Tier B.
+- **Tier A (substitute):** same base-ingredient set, same strength per unit, same dosage form, same release type, same route. Salt forms may differ only if listed with a source in `data/curation/salt_form_equivalence.csv`; otherwise the pair is Tier B. Equivalences stated by the regulator itself (for example note (g) of S.O. 1575(E) on Sodium Valproate) are entered there with the notification as their source.
 - **Tier B (related):** same ingredient set but different strength, pack, form or salt form. Shown as "related — differs in X". Never a substitute, never a savings headline.
 - **Tier C (therapeutic alternatives): out of scope. Never implement.**
 
@@ -118,10 +130,12 @@ flowchart LR
 - Brand suffixes (SR, XL, DS, Forte, Plus) are **signals, not noise** — resolve through curation, never strip blindly.
 - Pack parsing ("10 tabs", "strip of 15", "100 ml", "1 vial of 2 ml", "15 g tube"). Unparseable packs go to the review queue — never guess. Kits/co-packs are excluded.
 - Unit price = pack price ÷ pack quantity. Units must match to compare (tablet↔tablet, ml↔ml).
+- A ceiling price is matched on exact strength and dosage form. Nothing is extrapolated to other strengths by code. The only exceptions are the ratio rules the regulator states (S.O. 1575(E) notes (h) Enoxaparin, (i) Paclitaxel, (j) Budesonide respirator solution), kept in a cited curation file.
+- The Jan Aushadhi list has no structured composition, only a free-text name. Every Jan Aushadhi mapping therefore starts as `parser_inferred` in the review queue and becomes `curated_csv` only when a person approves the row with its source line cited. No Jan Aushadhi product is shown as a substitute before that.
 
 **Ranking:** within Tier A by unit price ascending; Jan Aushadhi items labelled. No ranking by "quality".
 
-**Caution policy.** For narrow-therapeutic-index drugs (e.g. anticoagulants, antiepileptics, thyroid hormone, immunosuppressants, digoxin, lithium — curated with sources), biologics/biosimilars, inhalers/devices, controlled or Schedule H1/X drugs, and antimicrobials: show prices but suppress the "cheaper" call-to-action and show "Talk to your doctor before switching". Get the list reviewed by a pharmacist/doctor before launch.
+**Caution policy.** For narrow-therapeutic-index drugs (e.g. anticoagulants, antiepileptics, thyroid hormone, immunosuppressants, digoxin, lithium — curated with sources), biologics/biosimilars, inhalers/devices, controlled or Schedule H1/X drugs, and antimicrobials: show prices but suppress the "cheaper" call-to-action and show "Talk to your doctor before switching". Every entry needs a cited source and a pharmacist's or doctor's sign-off before launch. Until that review, all modified-release products (SR/ER/XR/CR/MR/DR) get the caution treatment, because the same release label does not guarantee the same release mechanism.
 
 **Invariants to property-test:** Tier A is an equivalence relation (reflexive, symmetric, transitive); a product is never its own alternative; `savings(a→b) = −savings(b→a)`; pack/strength parse→format→parse round-trips; results are deterministic.
 
@@ -220,7 +234,7 @@ Conventions: cursor pagination; ETag + `Cache-Control` on GETs; rate-limit heade
 ## 8. Stores and geo
 - Postgres + PostGIS `geography(Point)` with GiST (`ST_DWithin`, `ST_Distance`); fallback `earthdistance`. Support pincode and city search — many users decline GPS.
 - Offline batch geocoding for stores lacking coordinates (check the Nominatim public-instance policy — bulk use may be disallowed; ADR-013), storing `geocode_confidence`. **Never geocode at request time.**
-- GPS coordinates are used only within the request; never stored; logs truncate to 2 decimals. Show "hours unknown — call before visiting". Directions via a maps URL scheme (no API key).
+- GPS coordinates are used only within the request; never stored; logs truncate to 2 decimals. Show "hours unknown — call before visiting". Directions via a maps URL scheme (no API key). No direct links to janaushadhi.gov.in until PMBI gives permission: its hyperlink policy requires prior permission (decided 2026-11-12).
 
 ## 9. Backend architecture
 - **Why two runtimes:** SEO, PWA and performance need Next.js SSR/ISR; pipeline, domain logic and OCR are Python-native; the contract between them is OpenAPI.
@@ -240,6 +254,7 @@ Conventions: cursor pagination; ETag + `Cache-Control` on GETs; rate-limit heade
 - **SEO:** programmatic pages only for formulations passing minimum-data thresholds; canonical URLs; sitemap; schema.org `Drug` JSON-LD (VERIFY properties); OG images show savings only, never drug names; `noindex` on report pages.
 - **Analytics:** cookieless, privacy-first; events never contain medicine names; no session replay.
 - **Copy:** plain, short, calm. "Potential saving", never fear-based. Disclaimer visible but not alarming.
+- **Outbound links:** no page links to janaushadhi.gov.in until PMBI gives permission (§8). Pharma Sahi Daam and NPPA pages may be linked; NPPA's policy allows direct links.
 
 ## 11. Security and privacy
 - Maintain `docs/threat-model.md` (STRIDE-lite). Key threats: upload abuse (bombs, polyglots); cost abuse; prompt injection via image; API scraping; PHI leakage through logs/analytics/share links; supply chain; poisoned curation PRs; legal pressure.
@@ -280,7 +295,7 @@ The owner is new to production operations — implement and *explain* (see CLAUD
 - Branch protection. PR template checklist: tests, docs, ADR, privacy impact, claims review (§2). Conventional commits.
 
 ## 15. Open source and portfolio signals
-- Licence: code Apache-2.0 or MIT (ADR-005); data under an attribution licence compatible with source terms (VERIFY).
+- Licence: code **Apache-2.0** (decided 2026-11-12, ADR-005); data under an attribution licence compatible with source terms (still open; ADR-005 proposes CC BY 4.0 for data we author).
 - `CONTRIBUTING.md` (including the data-curation workflow: PR to `data/curation/*.csv` with a source citation, validated by CI), `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates, labels. `good first issue` ideas: add synonyms, fix a parser, translate strings, add a caution flag with a source.
 - **README top fold, in order:** one-line pitch + live link → 30-second demo GIF → why it exists (5 lines) → what it does and doesn't do → architecture diagram → methodology link → data sources → quickstart → eval results table → roadmap → contributing.
 - **Proof for reviewers:** live demo, CI badges, coverage, ADR index, eval table, load-test summary, SLOs, threat model, runbook, "limitations and what I'd do next", `docs/demo-script.md` (5 minutes), `docs/learning/interview-notes.md`.

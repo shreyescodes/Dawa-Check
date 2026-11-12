@@ -1,0 +1,19 @@
+DawaCheck
+Copyright 2026 The DawaCheck contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository includes material published by third parties:
+
+National Pharmaceutical Pricing Authority (NPPA), Government of India
+  File:    data/fixtures/nppa/so-1575e-2026-03-25-ceiling-prices-nlem2022.pdf
+  Source:  https://www.nppa.gov.in/
+  Terms:   Reproduced unmodified under NPPA's copyright policy
+           (https://www.nppa.gov.in/en/copyrightpolicy), which permits
+           reproduction free of charge provided the material is reproduced
+           accurately, is not used in a misleading context, and the source
+           is acknowledged. The Gazette of India is the authoritative text.
+
+The Apache License applies to the code in this repository. It does not apply
+to the third-party material listed above, which remains under its publisher's
+terms.

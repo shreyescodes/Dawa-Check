@@ -1,0 +1,22 @@
+# Keep build contexts small and keep secrets and local data out of images.
+.git
+.github
+.venv
+.local
+.env
+.env.*
+!.env.example
+files
+docs
+data
+tests
+**/node_modules
+**/.next
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.import_linter_cache
+.coverage
+*.md
+!apps/web/README.md
