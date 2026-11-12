@@ -2,7 +2,7 @@
 
 Scope: anything in the truthful-claims policy or the equivalence engine that could mislead a patient, accuse someone wrongly or encourage a harmful switch. Every rule quoted below was read in the official text on 2026-11-12.
 
-**These are proposals. SPEC §2 and §3 have not been edited.** Each needs the owner's approval, and items marked ⚕ need a pharmacist or doctor.
+**Outcome (2026-11-12): the owner approved all nine edits in §7, and they are now applied in `docs/SPEC.md` §2, §3, §8, §10 and §15.** The text below is kept as written, as the record of why. Items marked ⚕ still need a pharmacist or doctor before launch.
 
 Sources used:
 

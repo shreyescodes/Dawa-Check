@@ -1,8 +1,8 @@
 # Build plan
 
-Last updated 2026-11-12, at the end of Phase 0. This file is the status board: update it at the end of every phase.
+Last updated 2026-11-12, at the start of Phase 1. This file is the status board: update it at the end of every phase.
 
-## Recommendation: conditional go
+## Decision: conditional go (approved by the owner, 2026-11-12)
 
 **Go** for Phase 1 (foundation), Phase 2 (domain core) and the NPPA half of Phase 3. None of them depends on anything that is blocked, and official ceiling-price data is confirmed usable.
 
@@ -21,12 +21,13 @@ A gate is something outside the code that must be true before a phase can finish
 | **G3** A dedicated Anthropic API key with a spend limit, in `.env` | Phase 6; the pending Phase 0 OCR run | Human | Phase 6 cannot start |
 | **G4** data.gov.in API key, to check pincode and Kendra datasets properly | Phase 5 | Human | GeoNames postal data, licence to be verified |
 | **G5** Pharmacist or doctor review of the Tier A rules and the caution list | Launch | Human | No "cheaper option" call to action; information only |
-| **G6** Developer tooling installed: `uv` (which installs Python 3.12), Node with `pnpm`, and `gh` | Phase 1 | Human | None; Phase 1 cannot run |
-| **G7** Owner's decision on the proposed SPEC edits (`docs/phase-0/claims-safety-review.md` §7) | Phase 2, which implements R1 | Human | Implement R1 as written and leave it switched off |
+| **G6** Developer tooling installed: `uv` (which installs Python 3.12), Node with `pnpm`, and `gh` | Phase 1 | Owner approved installation into the home folder; done as Phase 1's first step | None; Phase 1 cannot run |
+| ~~**G7** Owner's decision on the proposed SPEC edits~~ | — | — | **Closed 2026-11-12:** all nine edits approved and applied to `docs/SPEC.md` |
+| **G8** Owner's decision on the OCR corrections to SPEC §5 (`docs/phase-0/ocr-feasibility.md` §2) | Phase 6 | Human | Phase 6 cannot implement the extractor as the spec is written |
 
 ## What changes from the original plan
 
-1. **The savings figure uses a price the user enters.** No official bulk source of brand MRPs exists. The flow becomes: confirm the medicine → see the Jan Aushadhi equivalent and the ceiling price → optionally type the MRP and quantity from your own pack to see the potential saving. Proposed; needs the owner's agreement because it changes SPEC §3's `price` model for brands.
+1. **The savings figure uses a price the user enters.** No official bulk source of brand MRPs exists. The flow becomes: confirm the medicine → see the Jan Aushadhi equivalent and the ceiling price → optionally type the MRP and quantity from your own pack to see the potential saving. **Approved by the owner on 2026-11-12** and written into SPEC §2 R3 and §3.
 2. **Ceiling prices are rebuilt from notifications.** There is no current consolidated list, so the pipeline ingests the annual notification plus later orders (ADR-015).
 3. **Every Jan Aushadhi mapping is human-approved.** The list has no structured composition. Budget real curation time in Phase 3.
 4. **Hosting is Singapore, not India**, and costs about ₹2,700–3,300 a month from launch (ADR-003).
@@ -38,9 +39,9 @@ Status: ✅ done · 🟡 partly done · ⬜ not started · ⛔ blocked by a gate
 
 | Phase | Goal | Acceptance criteria | Gates | Status |
 |---|---|---|---|---|
-| **0 Discovery** | Facts instead of assumptions | Data-source survey; OCR feasibility result; hosting cost model; competitive re-check; claims review; ADR-001…005 proposed; this plan; risk register; go/no-go memo approved by the owner | G3 for the OCR run | 🟡 All documents written. OCR accuracy run pending a key. Awaiting owner approval |
-| **1 Foundation** | Walking skeleton | Repo layout per CLAUDE.md; `make setup`, `dev`, `check`, `test-int`, `db-reset` work; `docker compose up` serves `/healthz` and `/readyz`; Alembic baseline; structlog with request IDs; import-linter contracts fail on a planted violation; pre-commit with ruff, mypy and gitleaks; CI green on a PR; ADR-001 accepted | G6 | ⬜ |
-| **2 Domain core** | Pure rules, no I/O | Strength, pack, form and release parsers; formulation key; Tier A/B matcher; unit-price and savings maths in `Decimal`; R1 as approved; caution resolver; Hypothesis tests for every §3 invariant; branch coverage ≥ 90% on `domain`; `docs/methodology.md` generated from the code with each rule linked to a test; the 767-row NPPA fixture parses with every unparsed row listed, none dropped silently | G7 | ⬜ |
+| **0 Discovery** | Facts instead of assumptions | Data-source survey; OCR feasibility result; hosting cost model; competitive re-check; claims review; ADR-001…005 proposed; this plan; risk register; go/no-go memo approved by the owner | G3 for the OCR run | ✅ Approved and merged (pull request #1). One item carried forward: the OCR accuracy run, pending a key |
+| **1 Foundation** | Walking skeleton | Repo layout per CLAUDE.md; `make setup`, `dev`, `check`, `test-int`, `db-reset` work; `docker compose up` serves `/healthz` and `/readyz`; Alembic baseline; structlog with request IDs; import-linter contracts fail on a planted violation; pre-commit with ruff, mypy and gitleaks; CI green on a PR; ADR-001 accepted | G6 | 🟡 In progress on `phase-1-foundation` |
+| **2 Domain core** | Pure rules, no I/O | Strength, pack, form and release parsers; formulation key; Tier A/B matcher; unit-price and savings maths in `Decimal`; R1 as approved; caution resolver; Hypothesis tests for every §3 invariant; branch coverage ≥ 90% on `domain`; `docs/methodology.md` generated from the code with each rule linked to a test; the 767-row NPPA fixture parses with every unparsed row listed, none dropped silently | — (G7 closed) | ⬜ |
 | **3 Pipeline** | Trustworthy data | Bronze, silver and gold for NPPA notifications (ADR-015); quality gates with a test proving a corrupted file changes nothing; SCD2 ceiling prices; review queue; curation-CSV loader with validation; freshness data; scheduled workflow; a full raw-to-gold run in CI. Jan Aushadhi ingest and the open-data release follow G1 | G1, G2 | ⬜ (NPPA part unblocked) |
 | **4 API** | Public read API | Search with golden relevance tests; benchmark on a 10× synthetic corpus and ADR-002 accepted or replaced; formulations, products, alternatives, analysis and meta endpoints; problem+json; ETag and Cache-Control; rate-limiter interface; OpenAPI snapshot test; schemathesis green; generated TypeScript client compiles | G2 for brand search | ⬜ |
 | **5 Stores** | Kendra locator | Store and pincode ingest; offline geocoding with confidence (ADR-013); geo queries correct on fixtures; bounding-box gate; a test that coordinates are never stored and are truncated in logs | G1, G4 | ⛔ |

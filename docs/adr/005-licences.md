@@ -1,6 +1,6 @@
 # ADR-005: Licences for code and for data
 
-- **Status:** Proposed (Phase 0). Needs the owner's decision; the data part needs legal review before the first data release.
+- **Status:** Code licence **Accepted** (Apache-2.0, owner's decision, 2026-11-12). Data licence still **Proposed**: it needs the owner's decision and legal review before the first data release.
 - **Date:** 2026-11-12
 
 ## Context
