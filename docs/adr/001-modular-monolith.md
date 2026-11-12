@@ -1,6 +1,6 @@
 # ADR-001: One Python package, layered, instead of several services
 
-- **Status:** Proposed (Phase 0). Accepted or changed in Phase 1.
+- **Status:** Accepted (Phase 1, 2026-11-12). The contracts below are in `pyproject.toml` and run in `make check` and CI.
 - **Date:** 2026-11-11
 
 ## Context
@@ -26,6 +26,22 @@ Option A. `domain` contains no I/O and imports nothing from the other layers. `i
 - OCR load cannot be scaled separately from read traffic. This is acceptable in v1 because OCR is capped by a concurrency limit and a daily budget; ADR-011 revisits it if OCR moves to a queue.
 - A layer violation is a CI failure, not a review comment.
 
+## As built in Phase 1
+
+The package has the six layers CLAUDE.md lists plus two infrastructure packages that CLAUDE.md did not name: `core` (settings, logging) and `db` (engine, migrations). They sit beside the layers: `api`, `cli`, `services` and `ingest` may use them, `domain` may not, and they may not import upwards.
+
+Three import-linter contracts enforce this:
+
+| Contract | Rule |
+|---|---|
+| Layers | `api`, `cli` → `services`, `ingest`, `ocr` → `domain`. Imports only point downwards |
+| Domain is pure | `domain` imports no database, HTTP, logging or CLI library, and neither `core` nor `db` |
+| Infrastructure does not reach upwards | `core` and `db` import nothing from `api`, `cli`, `services`, `ingest` or `ocr` |
+
+A contract that cannot fail proves nothing. `tests/arch/test_import_contracts.py` copies the code, plants one violation at a time (five cases) and asserts that the matching contract reports `BROKEN`.
+
 ## Evidence
 
 No measurement is involved; this follows from the team size and budget in SPEC §12 and §17. The decision is revisited if two people work on the backend at once or if OCR needs its own scaling.
+
+Phase 1 output of `uv run lint-imports`: "Analyzed 46 files, 70 dependencies ... Contracts: 3 kept, 0 broken."

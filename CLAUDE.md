@@ -33,10 +33,29 @@ Secondary goal: this is the owner's public engineering portfolio. Every decision
 - Only mappings with `mapping_source` in {official_list, curated_csv} may drive Tier A substitutions. Parser-inferred mappings go to the review queue.
 
 ## Repo layout
-`apps/web` · `src/dawacheck/{domain,ingest,services,api,ocr,cli}` · `data/{fixtures,curation}` · `docs/{SPEC.md,PLAN.md,adr/,eval/,runbook.md,methodology.md,data-sources.md,threat-model.md,learning/}` · `infra/` · `.github/workflows/` · `prompts/` (versioned LLM prompts) · `analysis/` (reproducible published statistics)
+`apps/web` · `src/dawacheck/{domain,ingest,services,api,ocr,cli}` plus infrastructure `src/dawacheck/{core,db}` (settings, logging, engine, migrations; see ADR-001) · `tests/{unit,arch,integration}` · `data/{fixtures,curation}` · `docs/{SPEC.md,PLAN.md,adr/,eval/,runbook.md,methodology.md,data-sources.md,threat-model.md,learning/}` · `infra/` · `.github/workflows/` · `prompts/` (versioned LLM prompts) · `analysis/` (reproducible published statistics)
 
 ## Commands (keep this section true — update it whenever a command changes)
-_Filled in during Phase 1. Must include: `make setup`, `make dev`, `make check` (lint + types + unit + arch tests), `make test-int`, `make eval`, `make pipeline SOURCE=…`, `make db-reset`._
+All commands run from the repository root. `make help` prints this list from the Makefile.
+
+| Command | What it does |
+|---|---|
+| `make setup` | `uv sync`, `pnpm install` for the web app, install the pre-commit hooks |
+| `make dev` | Whole stack in Docker: db → migrate → api (http://localhost:8010) → web (http://localhost:3000) |
+| `make down` | Stop the stack; the database volume is kept |
+| `make check` | ruff check, ruff format check, `mypy --strict`, import-linter contracts, unit + architecture tests |
+| `make fmt` | Auto-fix lint findings and format |
+| `make db-up` | Start only PostgreSQL (localhost:55432) and create the `dawacheck_test` database |
+| `make test-int` | Integration tests against that PostgreSQL. Never skipped: they fail if it is unreachable |
+| `make test-all` | Every test with the 80% coverage floor. This is what CI's integration job runs |
+| `make db-reset` | Drop and rebuild the local schema. Refuses outside `APP_ENV=local\|test` |
+| `make web-check` | Web lint, type check (`next typegen && tsc`) and production build |
+| `make eval` | OCR evaluation. Stub until Phase 6: exits 2 |
+| `make pipeline SOURCE=…` | Data pipeline for one source. Stub until Phase 3: exits 2 |
+
+Direct tools: `uv run dawacheck --help` (CLI), `uv run pytest tests/unit/test_x.py -k name` (one test), `uv run pre-commit run --all-files` (all hooks).
+
+Local ports are deliberately non-default (db 55432, api 8010) so they do not clash with other projects or a system PostgreSQL; override with `DAWACHECK_DB_PORT`, `DAWACHECK_API_PORT`, `DAWACHECK_WEB_PORT`.
 
 ## How to work
 - **Plan before editing** anything that touches more than one file: restate scope → list files → list tests → implement → run `make check` → report.
