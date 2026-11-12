@@ -3,7 +3,7 @@
 # copies only the finished virtual environment and runs as a non-root user.
 # Build from the repository root:  docker build -f infra/docker/api.Dockerfile .
 
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 # uv comes from PyPI, the same registry as every other dependency, so the build
 # needs no second registry. Keep the version in step with UV_VERSION in ci.yml.
 RUN pip install --no-cache-dir uv==0.13.7
@@ -20,7 +20,7 @@ COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
 
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --no-create-home app
 ENV PATH="/app/.venv/bin:$PATH" \
