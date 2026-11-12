@@ -4,7 +4,8 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 COMPOSE := docker compose
-WEB := pnpm --dir apps/web
+# Next.js sends anonymous usage telemetry unless told not to.
+WEB := NEXT_TELEMETRY_DISABLED=1 pnpm --dir apps/web
 
 # The integration suite runs migrations up and down, so it gets its own database.
 TEST_DATABASE_URL ?= postgresql://dawacheck:dawacheck@localhost:55432/dawacheck_test
@@ -19,7 +20,7 @@ setup: ## Install Python and web dependencies and the git hooks
 	$(WEB) install
 	uv run pre-commit install
 
-dev: ## Run the whole stack: database, migrations, API (:8000), web (:3000)
+dev: ## Run the whole stack: database, migrations, API (:8010), web (:3000)
 	$(COMPOSE) up --build
 
 down: ## Stop the stack (keeps the database volume)
