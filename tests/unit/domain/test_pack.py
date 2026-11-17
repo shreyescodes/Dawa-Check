@@ -40,6 +40,11 @@ D = Decimal
             "5 ampoules of 2 ml",
             Pack(count=D(5), count_unit=PackUnit.AMPOULE, measure=D(10), measure_unit=PackUnit.ML),
         ),
+        (
+            "1 Vial (0.5ML)",
+            Pack(count=D(1), count_unit=PackUnit.VIAL, measure=D("0.5"), measure_unit=PackUnit.ML),
+        ),
+        ("1 Capusle", Pack(count=D(1), count_unit=PackUnit.CAPSULE)),  # NPPA's own spelling
         ("3 x 10 tablets", Pack(count=D(30), count_unit=PackUnit.TABLET)),
         ("3 strips of 10 capsules", Pack(count=D(30), count_unit=PackUnit.CAPSULE)),
     ],
@@ -72,7 +77,6 @@ def test_kits_and_co_packs_are_excluded(text: str) -> None:
     [
         "",
         "10's",
-        "1 Capusle",
         "1 Cubic Meter",
         "a few tablets",
         "0 tablets",

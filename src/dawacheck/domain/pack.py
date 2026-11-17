@@ -47,7 +47,8 @@ CONTAINERS = frozenset(
 
 _WORDS: dict[str, PackUnit] = {
     **dict.fromkeys(["tablet", "tablets", "tab", "tabs"], PackUnit.TABLET),
-    **dict.fromkeys(["capsule", "capsules", "cap", "caps"], PackUnit.CAPSULE),
+    # "capusle" is NPPA's own spelling in S.O. 1575(E); listed explicitly, not inferred.
+    **dict.fromkeys(["capsule", "capsules", "cap", "caps", "capusle"], PackUnit.CAPSULE),
     **dict.fromkeys(["vial", "vials"], PackUnit.VIAL),
     **dict.fromkeys(["ampoule", "ampoules", "ampule", "ampules"], PackUnit.AMPOULE),
     **dict.fromkeys(["sachet", "sachets"], PackUnit.SACHET),
@@ -90,6 +91,9 @@ _CONTAINERS_OF = re.compile(
     rf"(?P<n>\d+)\s+(?P<container>[a-z]+)\s+of\s+(?P<amount>{_NUM})\s*(?P<unit>{_MEASURE_WORD})"
 )
 # Accepts "x", "*" or the multiplication sign, as in "3 × 10 tablets".
+_CONTAINER_HOLDING = re.compile(
+    rf"(?P<n>\d+)\s+(?P<container>[a-z]+)\s*\(\s*(?P<amount>{_NUM})\s*(?P<unit>{_MEASURE_WORD})\s*\)"
+)
 _MULTIPLIED = re.compile(rf"(?P<a>\d+)\s*[x×*]\s*(?P<b>\d+)(?:\s*(?P<unit>{_WORD}))?")
 _STRIPS_OF = re.compile(
     rf"(?P<a>\d+)\s+(?:strips?|blisters?)\s+of\s+(?P<b>\d+)(?:\s+(?P<unit>{_WORD}))?"
@@ -170,6 +174,10 @@ def format_pack(pack: Pack) -> str:
 
 def _read(text: str, form: DosageForm | None) -> Pack | None:
     if match := _CONTAINERS_OF.fullmatch(text):
+        container = _container(match["container"])
+        count = Decimal(match["n"])
+        return Pack(count, container, count * Decimal(match["amount"]), _WORDS[match["unit"]])
+    if match := _CONTAINER_HOLDING.fullmatch(text):  # "1 vial (0.5 ml)"
         container = _container(match["container"])
         count = Decimal(match["n"])
         return Pack(count, container, count * Decimal(match["amount"]), _WORDS[match["unit"]])

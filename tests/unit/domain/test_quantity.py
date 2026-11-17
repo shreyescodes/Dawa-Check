@@ -40,6 +40,13 @@ D = Decimal
         ("30 mg/5 ml", Strength(D("30"), Unit.MG, D("5"), Unit.ML)),
         ("40mg/0.4ml", Strength(D("40"), Unit.MG, D("0.4"), Unit.ML)),
         (".5 mg", Strength(D("0.5"), Unit.MG)),
+        ("15,00,000IU", Strength(D("1500000"), Unit.IU)),  # Indian digit grouping
+        ("1,500,000 IU", Strength(D("1500000"), Unit.IU)),
+        ("6 lac units", Strength(D("600000"), Unit.UNITS)),
+        ("12 lakh IU", Strength(D("1200000"), Unit.IU)),
+        ("50mg/ vial", Strength(D("50"), Unit.MG, D("1"), Unit.VIAL)),
+        ("200 mcg/dose", Strength(D("200"), Unit.MCG, D("1"), Unit.DOSE)),
+        ("1.25mg/ actuation", Strength(D("1.25"), Unit.MG, D("1"), Unit.ACTUATION)),
     ],
 )
 def test_strengths_are_read(text: str, expected: Strength) -> None:
@@ -60,6 +67,8 @@ def test_strengths_are_read(text: str, expected: Strength) -> None:
         "10 mg/5",  # a "per" amount needs a unit
         "2%/ml",  # a percentage is already a ratio
         "500 mg 250 mg",
+        "1 vial",  # a count is not a strength
+        "1,00 mg",  # not a valid digit grouping
     ],
 )
 def test_text_that_is_not_exactly_a_strength_is_refused(text: str) -> None:
@@ -101,6 +110,9 @@ def test_strengths_are_compared_per_unit(a: str, b: str) -> None:
         ("1% w/w", "1% w/v"),
         ("1 mg", "1 IU"),  # mass and activity are never converted
         ("10 mg/ml", "10 mg/g"),
+        ("200 mcg/dose", "200 mcg"),  # per dose is not assumed to mean per unit
+        ("200 mcg/dose", "200 mcg/actuation"),  # metered and delivered dose can differ
+        ("50 mg/vial", "50 mg"),
     ],
 )
 def test_different_strengths_are_different(a: str, b: str) -> None:
@@ -145,6 +157,8 @@ def test_strengths_cannot_be_built_invalid() -> None:
         Strength(D("1"), Unit.PERCENT, D("1"), Unit.ML)
     with pytest.raises(ValueError, match="finite"):
         Strength(D("NaN"), Unit.MG)
+    with pytest.raises(ValueError, match="after the slash"):
+        Strength(D("1"), Unit.DOSE)
 
 
 # --- properties --------------------------------------------------------------
@@ -152,13 +166,14 @@ def test_strengths_cannot_be_built_invalid() -> None:
 amounts = st.decimals(
     min_value=D("0.001"), max_value=D("100000"), places=3, allow_nan=False, allow_infinity=False
 )
-plain_units = st.sampled_from([u for u in Unit if not u.is_percentage])
-per_units = st.sampled_from([Unit.ML, Unit.G, Unit.L])
+amount_units = [u for u in Unit if not u.is_per_count]
+plain_units = st.sampled_from([u for u in amount_units if not u.is_percentage])
+per_units = st.sampled_from([Unit.ML, Unit.G, Unit.L, Unit.VIAL, Unit.DOSE, Unit.ACTUATION])
 
 
 @st.composite
 def strengths(draw: st.DrawFn) -> Strength:
-    unit = draw(st.sampled_from(list(Unit)))
+    unit = draw(st.sampled_from(amount_units))
     amount = draw(amounts)
     if unit.is_percentage or draw(st.booleans()):
         return Strength(amount, unit)

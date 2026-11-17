@@ -45,6 +45,17 @@ from dawacheck.domain.results import NotRecognised
         ("Enteric coated tablet", DosageForm.TABLET, ReleaseType.EC, Route.ORAL),
         ("Capsule (Delayed release)", DosageForm.CAPSULE, ReleaseType.DR, Route.ORAL),
         ("Tablet IP", DosageForm.TABLET, ReleaseType.IR, Route.ORAL),
+        ("Eye drop", DosageForm.DROPS, ReleaseType.IR, Route.OPHTHALMIC),
+        ("Nasal Spray", DosageForm.NASAL_SPRAY, ReleaseType.IR, Route.NASAL),
+        ("Gum", DosageForm.CHEWING_GUM, ReleaseType.IR, Route.ORAL),
+        ("Solution for infusion", DosageForm.INFUSION, ReleaseType.IR, Route.PARENTERAL),
+        ("Injection (as per IP) -", DosageForm.INJECTION, ReleaseType.IR, Route.PARENTERAL),
+        (
+            "Respirator Solution (Solution for Nebulizer",
+            DosageForm.INHALATION_SOLUTION,
+            ReleaseType.IR,
+            Route.INHALED,
+        ),
         (
             "Respirator solution for use in nebulizer",
             DosageForm.INHALATION_SOLUTION,
@@ -67,6 +78,8 @@ def test_forms_are_read(text: str, form: DosageForm, release: ReleaseType, route
         ("Tablet SR ER", "more than one release type"),
         ("Solution", "no dosage form"),  # oral, injectable or topical? not guessed
         ("Retention Enema (Foam)", "not understood"),
+        ("Injection (Long acting)", "not understood"),
+        ("Injection (Regular:NPH) Injection", "not understood"),
     ],
 )
 def test_unclear_forms_are_refused(text: str, reason: str) -> None:

@@ -42,6 +42,9 @@ class DosageForm(StrEnum):
     INHALER = "inhaler"
     INHALATION_SOLUTION = "inhalation_solution"
     INHALATION_LIQUID = "inhalation_liquid"
+    NASAL_SPRAY = "nasal_spray"
+    CHEWING_GUM = "chewing_gum"
+    INFUSION = "infusion"
 
 
 class ReleaseType(StrEnum):
@@ -122,7 +125,7 @@ _add(
     "dry syrup",
 )
 _add(DosageForm.DROPS, Route.UNSPECIFIED, "drops")
-_add(DosageForm.DROPS, Route.OPHTHALMIC, "eye drops", "ophthalmic drops")
+_add(DosageForm.DROPS, Route.OPHTHALMIC, "eye drops", "eye drop", "ophthalmic drops")
 _add(DosageForm.DROPS, Route.OTIC, "ear drops")
 _add(DosageForm.DROPS, Route.NASAL, "nasal drops")
 _add(DosageForm.DROPS, Route.ORAL, "oral drops")
@@ -160,8 +163,13 @@ _add(
     "nebulizer solution",
     "nebuliser solution",
     "respules",
+    "solution for nebulizer",
+    "solution for nebuliser",
 )
 _add(DosageForm.INHALATION_LIQUID, Route.INHALED, "liquid for inhalation")
+_add(DosageForm.NASAL_SPRAY, Route.NASAL, "nasal spray")
+_add(DosageForm.CHEWING_GUM, Route.ORAL, "gum", "chewing gum")
+_add(DosageForm.INFUSION, Route.PARENTERAL, "solution for infusion", "infusion")
 
 _RELEASES: dict[tuple[str, ...], ReleaseType] = {
     ("sustained", "release"): ReleaseType.SR,
@@ -182,9 +190,9 @@ _RELEASES: dict[tuple[str, ...], ReleaseType] = {
 }
 
 # Pharmacopoeia marks: they say which standard the product meets, not what it is.
-_IGNORED = frozenset({"ip", "bp", "usp"})
+_IGNORED = frozenset({("ip",), ("bp",), ("usp",), ("as", "per", "ip"), ("as", "per", "bp")})
 
-_LONGEST_PHRASE = max(len(p) for p in [*_FORMS, *_RELEASES])
+_LONGEST_PHRASE = max(len(p) for p in [*_FORMS, *_RELEASES, *_IGNORED])
 
 
 def form_phrases() -> tuple[str, ...]:
@@ -207,10 +215,11 @@ def parse_dosage_form(text: str) -> Parsed[FormReading]:
             if window in _RELEASES:
                 releases.append(_RELEASES[window])
                 break
+            if window in _IGNORED:
+                break
         else:
             length = 1
-            if tokens[position] not in _IGNORED:
-                unknown.append(tokens[position])
+            unknown.append(tokens[position])
         position += length
 
     if not forms:

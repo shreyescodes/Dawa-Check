@@ -7,6 +7,13 @@ Two strengths are the same when they are equal **per unit** after converting
 within one kind of measure: 500 mg = 0.5 g and 30 mg/5 ml = 6 mg/ml. Different
 kinds of measure are never converted into each other: mass, International
 Units, other "units", millimoles and each kind of percentage stay apart.
+
+A strength may also be "per" a counted unit: `50 mg/vial`, `200 mcg/dose`,
+`1.25 mg/actuation`. These are kept as written. "Per dose" is not assumed to
+mean the same as "per actuation" (for an inhaler the metered and the delivered
+dose can differ), and neither is assumed to equal a plain `200 mcg`.
+
+Indian number formats are read exactly: `15,00,000 IU` and `6 lac units`.
 """
 
 from __future__ import annotations
@@ -32,6 +39,9 @@ class Dimension(StrEnum):
     PERCENT_WW = "percent_ww"
     PERCENT_WV = "percent_wv"
     PERCENT_VV = "percent_vv"
+    PER_VIAL = "per_vial"
+    PER_DOSE = "per_dose"
+    PER_ACTUATION = "per_actuation"
 
 
 class Unit(StrEnum):
@@ -48,6 +58,9 @@ class Unit(StrEnum):
     PERCENT_WW = "% w/w"
     PERCENT_WV = "% w/v"
     PERCENT_VV = "% v/v"
+    VIAL = "vial"
+    DOSE = "dose"
+    ACTUATION = "actuation"
 
     @property
     def dimension(self) -> Dimension:
@@ -61,6 +74,11 @@ class Unit(StrEnum):
     @property
     def is_percentage(self) -> bool:
         return self.dimension in _PERCENTAGES
+
+    @property
+    def is_per_count(self) -> bool:
+        """A counted unit that can only follow the slash, as in 50 mg/vial."""
+        return self.dimension in _PER_COUNT
 
 
 _DIMENSION_AND_FACTOR: dict[Unit, tuple[Dimension, Fraction]] = {
@@ -77,11 +95,15 @@ _DIMENSION_AND_FACTOR: dict[Unit, tuple[Dimension, Fraction]] = {
     Unit.PERCENT_WW: (Dimension.PERCENT_WW, Fraction(1)),
     Unit.PERCENT_WV: (Dimension.PERCENT_WV, Fraction(1)),
     Unit.PERCENT_VV: (Dimension.PERCENT_VV, Fraction(1)),
+    Unit.VIAL: (Dimension.PER_VIAL, Fraction(1)),
+    Unit.DOSE: (Dimension.PER_DOSE, Fraction(1)),
+    Unit.ACTUATION: (Dimension.PER_ACTUATION, Fraction(1)),
 }
 
 _PERCENTAGES = frozenset(
     {Dimension.PERCENT, Dimension.PERCENT_WW, Dimension.PERCENT_WV, Dimension.PERCENT_VV}
 )
+_PER_COUNT = frozenset({Dimension.PER_VIAL, Dimension.PER_DOSE, Dimension.PER_ACTUATION})
 
 # The symbol each dimension is reported in by `strength_key`.
 _BASE_SYMBOL: dict[Dimension, str] = {
@@ -95,6 +117,9 @@ _BASE_SYMBOL: dict[Dimension, str] = {
     Dimension.PERCENT_WW: "%w/w",
     Dimension.PERCENT_WV: "%w/v",
     Dimension.PERCENT_VV: "%v/v",
+    Dimension.PER_VIAL: "vial",
+    Dimension.PER_DOSE: "dose",
+    Dimension.PER_ACTUATION: "actuation",
 }
 
 # Every spelling accepted for a unit, lower-cased with spaces removed.
@@ -118,14 +143,23 @@ _ALIASES: dict[str, Unit] = {
     "%w/w": Unit.PERCENT_WW,
     "%w/v": Unit.PERCENT_WV,
     "%v/v": Unit.PERCENT_VV,
+    "vial": Unit.VIAL,
+    "vials": Unit.VIAL,
+    "dose": Unit.DOSE,
+    "doses": Unit.DOSE,
+    "actuation": Unit.ACTUATION,
+    "actuations": Unit.ACTUATION,
 }
+_LAKH = Decimal(100_000)
 
-_NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+"
+# Plain digits, Western grouping (1,500,000) or Indian grouping (15,00,000).
+_NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3}|\d+)(?:\.\d+)?|\.\d+"
 # Longer spellings first, so "% w/w" is not read as "%" followed by a ratio.
 _UNIT = r"%\s*w/w|%\s*w/v|%\s*v/v|%|mcg|µg|μg|ug|mg|gm|g|i\.u\.|iu|units?|mmol|meq|ml|l"
+_PER_UNIT = rf"{_UNIT}|vials?|doses?|actuations?"
 _STRENGTH = re.compile(
-    rf"^\s*(?P<amount>{_NUMBER})\s*(?P<unit>{_UNIT})"
-    rf"(?:\s*/\s*(?P<per_amount>{_NUMBER})?\s*(?P<per_unit>{_UNIT}))?\s*$",
+    rf"^\s*(?P<amount>{_NUMBER})\s*(?P<lakh>lakhs?|lacs?)?\s*(?P<unit>{_UNIT})"
+    rf"(?:\s*/\s*(?P<per_amount>{_NUMBER})?\s*(?P<per_unit>{_PER_UNIT}))?\s*$",
     re.IGNORECASE,
 )
 # Ingredient labels such as "(A)" or "(B)" in combination strengths.
@@ -145,6 +179,8 @@ class Strength:
                 raise ValueError("a strength must be a finite number")
             if value is not None and value <= 0:
                 raise ValueError("a strength and its per amount must be positive")
+        if self.unit.is_per_count:
+            raise ValueError("vial, dose and actuation can only come after the slash")
         if (self.per_amount is None) != (self.per_unit is None):
             raise ValueError("give both a per amount and a per unit, or neither")
         if self.per_unit is not None and (self.unit.is_percentage or self.per_unit.is_percentage):
@@ -170,7 +206,7 @@ def parse_strength(text: str) -> Parsed[Strength]:
     per_unit = match["per_unit"]
     try:
         return Strength(
-            amount=_number(match["amount"]),
+            amount=_number(match["amount"]) * (_LAKH if match["lakh"] else 1),
             unit=_unit(match["unit"]),
             per_amount=_number(match["per_amount"] or "1") if per_unit else None,
             per_unit=_unit(per_unit) if per_unit else None,
