@@ -27,9 +27,11 @@ build-backend = "hatchling.build"
 [dependency-groups]
 dev = [
     "httpx2>=2.16.0",
+    "hypothesis>=6.170.15",
     "import-linter>=2.16",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
+    "pypdf>=7.1.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.4",
@@ -57,6 +59,9 @@ select = [
     "C4", "PIE",
     "TID",          # tidy imports
 ]
+
+# Pack labels genuinely use the multiplication sign ("3 × 10 tablets").
+allowed-confusables = ["×"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]  # assert is how pytest works
