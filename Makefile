@@ -26,12 +26,14 @@ dev: ## Run the whole stack: database, migrations, API (:8010), web (:3000)
 down: ## Stop the stack (keeps the database volume)
 	$(COMPOSE) down
 
-check: ## Lint, format check, strict types, architecture contracts, unit tests
+check: ## Lint, format, strict types, contracts, unit tests, domain coverage >= 90%
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy
 	uv run lint-imports
 	uv run pytest -m "not integration" --cov --cov-report=term-missing:skip-covered
+	@echo "Domain branch coverage (must be at least 90%):"
+	uv run coverage report --include='src/dawacheck/domain/*' --fail-under=90
 
 fmt: ## Auto-fix lint findings and format
 	uv run ruff check --fix .

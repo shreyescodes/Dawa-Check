@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from decimal import Decimal
 
 import pytest
@@ -21,6 +22,7 @@ from dawacheck.domain.matching import (
     SaltEquivalences,
     alternatives,
     compare,
+    differences,
     same_formulation,
 )
 from dawacheck.domain.quantity import Strength, Unit
@@ -226,3 +228,33 @@ def test_ranking_does_not_depend_on_input_order(data: st.DataObject) -> None:
     first = alternatives(p, others, NO_SALT_EQUIVALENCES, prices)
     second = alternatives(p, shuffled, NO_SALT_EQUIVALENCES, prices)
     assert first == second
+
+
+@pytest.mark.parametrize(
+    ("build", "message"),
+    [
+        (lambda: Component("  ", Strength(D("5"), Unit.MG)), "empty"),
+        (lambda: Component("a|b", Strength(D("5"), Unit.MG)), "cannot contain"),
+        (lambda: Component("a", Strength(D("5"), Unit.MG), "salt+x"), "cannot contain"),
+        (lambda: Formulation((), DosageForm.TABLET, Route.ORAL), "at least one"),
+        (
+            lambda: Formulation(
+                (
+                    Component("metformin", Strength(D("5"), Unit.MG)),
+                    Component("Metformin", Strength(D("10"), Unit.MG)),
+                ),
+                DosageForm.TABLET,
+                Route.ORAL,
+            ),
+            "twice",
+        ),
+    ],
+)
+def test_invalid_formulations_cannot_be_built(build: Callable[[], object], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        build()
+
+
+def test_differences_are_only_listed_for_the_same_ingredients() -> None:
+    with pytest.raises(ValueError, match="same ingredients"):
+        differences(tablet(), tablet(ingredient="glimepiride"), NO_SALT_EQUIVALENCES)
