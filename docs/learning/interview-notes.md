@@ -45,3 +45,25 @@ If every API container migrated on start-up, two containers starting together co
 ### 5. "Your Docker build hung. How did you find the cause?"
 
 The build output was piped through `tail`, which prints nothing until the command ends, so a hang looked like silence. I re-ran it writing the full log to a file and read the file while it ran. Every layer was cached except one: a helper image from GitHub's container registry, stuck at 0 of 18 MB. Rather than depend on a second registry, the API image now installs that tool from PyPI, where every other Python dependency already comes from. The lesson: make a slow step observable before guessing at its cause.
+
+## Phase 2 — Domain core
+
+### 1. "How do you make sure the app never suggests a dangerous substitute?"
+
+Substitution is a strict equivalence relation on five attributes: ingredients, strength per unit, dosage form, release type and a stated route. Property-based tests check that it really is reflexive, symmetric and transitive, that a product is never its own alternative, and that every alternative has exactly the same ingredients, so a therapeutic-class swap is impossible by construction. Only formulations from an official list or a reviewed curation file take part at all. Where the spec was silent I chose the safer reading and wrote it down for a pharmacist: release labels are never merged, an unstated route is never matched (`src/dawacheck/domain/matching.py`, `docs/methodology.md`).
+
+### 2. "Why exact fractions and Decimal instead of floats?"
+
+Because 30 mg in 5 ml must equal 6 mg per ml exactly, and 10 mg in 3 ml must have one canonical key even though it never terminates as a decimal. Strengths are compared as exact fractions, money is `Decimal` kept to 4 places like the database, and display rounding is symmetric so a saving of −x always shows as minus the saving of x. A test walks the domain's syntax tree and fails on any float, and is proven against planted examples (`tests/arch/test_no_float_in_domain.py`).
+
+### 3. "How do you avoid falsely saying a price breaks the law?"
+
+The rule only fires when every condition from the price-control order holds: scheduled formulation, exact unit match, the ceiling in force on that date and notified at least 60 days earlier (the law allows 45), no injections or separately priced products, an MRP under a year old, and a price strictly above ceiling × (1 + GST on that date) × 1.01. Each condition has a test showing that it alone prevents a flag, plus tests at day 59 and 60, at the exact limit, and on both sides of the September 2025 GST change (`tests/unit/domain/test_ceiling.py`).
+
+### 4. "How did you test a parser on messy real data without overstating coverage?"
+
+I ran it over all 767 rows of a real NPPA notification. A test requires every serial number from 1 to 767 to be accounted for, and the 95 rows it cannot read are written to a committed file with the reason, so any change shows up in review. That test caught a bug in my own test harness, not the parser: wrapped names put text before the row number. I only added vocabulary that reads text exactly as written, never anything that would make two products match.
+
+### 5. "How do you keep documentation from drifting away from the code?"
+
+Each rule has an ID and a plain statement in `src/dawacheck/domain/rules.py`. The methodology page repeats each statement word for word and cites the tests that prove it. A test fails if a rule is missing or reworded, or if a cited test does not exist. I checked that it fails by deleting a rule from the page.
