@@ -10,7 +10,7 @@ WEB := NEXT_TELEMETRY_DISABLED=1 pnpm --dir apps/web
 # The integration suite runs migrations up and down, so it gets its own database.
 TEST_DATABASE_URL ?= postgresql://dawacheck:dawacheck@localhost:55432/dawacheck_test
 
-.PHONY: help setup dev check fmt db-up test-int test-all db-reset web-check eval pipeline down
+.PHONY: help setup dev check fmt db-up test-int test-all db-reset web-check eval pipeline api-client bench-search down
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -63,3 +63,10 @@ eval: ## OCR evaluation (arrives in Phase 6; fails until then)
 pipeline: ## Run the data pipeline: make pipeline SOURCE=nppa [PIPELINE_FLAGS=--offline]
 	@test -n "$(SOURCE)" || { echo "usage: make pipeline SOURCE=<source> [PIPELINE_FLAGS=...]"; exit 64; }
 	uv run dawacheck pipeline run --source $(SOURCE) $(PIPELINE_FLAGS)
+
+api-client: ## Export OpenAPI snapshot and regenerate apps/web TypeScript API types
+	uv run python -m dawacheck.api.openapi --out tests/golden/openapi.json
+	$(WEB) exec openapi-typescript ../../tests/golden/openapi.json -o lib/api/schema.d.ts
+
+bench-search: db-up ## Run the 10x synthetic corpus search benchmark for ADR-002
+	TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run python analysis/bench_search.py

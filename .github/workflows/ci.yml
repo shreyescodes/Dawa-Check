@@ -85,6 +85,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
       - run: pnpm --dir apps/web install --frozen-lockfile
+      - name: Verify generated TypeScript API types are up to date
+        run: |
+          pnpm --dir apps/web exec openapi-typescript ../../tests/golden/openapi.json -o lib/api/schema.d.ts
+          git diff --exit-code apps/web/lib/api/schema.d.ts
       - run: make web-check
 
   stack:
