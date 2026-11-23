@@ -60,6 +60,6 @@ web-check: ## Web lint, type check and production build
 eval: ## OCR evaluation (arrives in Phase 6; fails until then)
 	uv run dawacheck eval run
 
-pipeline: ## Run the data pipeline: make pipeline SOURCE=nppa (arrives in Phase 3)
-	@test -n "$(SOURCE)" || { echo "usage: make pipeline SOURCE=<source>"; exit 64; }
-	uv run dawacheck pipeline run --source $(SOURCE)
+pipeline: ## Run the data pipeline: make pipeline SOURCE=nppa [PIPELINE_FLAGS=--offline]
+	@test -n "$(SOURCE)" || { echo "usage: make pipeline SOURCE=<source> [PIPELINE_FLAGS=...]"; exit 64; }
+	uv run dawacheck pipeline run --source $(SOURCE) $(PIPELINE_FLAGS)
