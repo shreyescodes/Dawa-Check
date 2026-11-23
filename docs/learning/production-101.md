@@ -124,3 +124,87 @@ The third-party actions it uses are pinned to an exact commit, not a movable ver
 - "Green because nothing is tested." A pipeline can pass while checking nothing. This is why the architecture tests deliberately plant a violation and require the check to fail.
 - Flaky tests that fail at random teach people to ignore red. None are tolerated: integration tests are never skipped and need no retries.
 - CI minutes run out on a private repository. The stack job is the slowest; it can be limited to the main branch if that becomes a problem.
+
+---
+
+## Data pipelines: bronze, silver and gold (Phase 3)
+
+**What it is.** Splitting data ingestion into three separate stages instead of downloading a file and writing straight into the tables the website reads.
+
+- **Bronze**: the exact bytes downloaded, untouched, with their SHA-256 fingerprint, URL, download time and HTTP headers.
+- **Silver**: parsed, typed rows checked against a strict schema contract, plus a list of rows the parser could not read with certainty.
+- **Gold**: the clean, canonical tables (`formulation`, `ceiling_price`, `gst_rate`) that the API serves.
+
+**Why it exists.** Government files change format, get truncated mid-download, or contain typos. Keeping the raw bronze files means you can fix a parser bug and replay everything from scratch without hammering the publisher's server again, and you can trace every rupee shown to a patient back to the exact bytes of an official Gazette PDF.
+
+**How we did it.** `src/dawacheck/ingest/bronze.py` stores raw PDFs on disk under their SHA-256 (`data/bronze/ab/cd/<sha256>`), `ingest/nppa/extract.py` and `silver.py` produce typed rows and route unreadable rows to `match_review_queue`, and `ingest/promote.py` writes gold.
+
+**How it fails.**
+
+- Skipping bronze: if a bug is found weeks later after the publisher updated the URL, you can no longer prove where a number came from or reproduce the bug.
+- Silently dropping unreadable rows between bronze and silver: a missing medicine looks the same as "not under price control". Our `accounting_complete` gate requires `parsed + queued == rows_in`.
+
+---
+
+## Idempotence and content-addressed storage (Phase 3)
+
+**What it is.** *Idempotent* means running the same job twice produces the exact same end state as running it once. *Content-addressed* means naming a file by the cryptographic hash (SHA-256) of its contents instead of by date or URL.
+
+**Why it exists.** Scheduled jobs get retried after network blips, and operators re-run them during debugging. If a pipeline duplicates rows or double-closes price histories on a second run, every retry corrupts production.
+
+**How we did it.**
+
+- `FileRawStore.put(bytes)` writes to a temporary file and atomically renames it to `<sha256>`. Reading verifies the hash again so disk corruption is caught immediately.
+- `promote_silver_batch` checks whether `(source, raw_artifact_sha256, series)` has already been promoted; if so it records `status='no_op'` and touches nothing in gold.
+- The HTTP fetcher sends `If-None-Match` and `If-Modified-Since` from the previous `raw_artifact`, so an unchanged PDF answers HTTP 304 without transferring a megabyte.
+
+**How it fails.**
+
+- A partial file written directly to its final name after a crash looks valid until the next run reads garbage. Writing to a temporary file and renaming prevents that.
+- Comparing only by filename or date misses a silent server-side edit to the same URL; hashing the bytes catches any single-bit change.
+
+---
+
+## Quality gates and atomic transactions (Phase 3)
+
+**What it is.** A *quality gate* is an automated sanity check on the parsed data before it is allowed to update live tables. An *atomic transaction* means all the database writes for one update succeed together or none of them happen at all.
+
+**Why it exists.** A decimal-point shift in a PDF parser could turn a ₹1.50 tablet ceiling into ₹1,500 or ₹0.0015. If you write rows one by one and crash halfway through, half the medicines have today's price and half have last year's.
+
+**How we did it.** `src/dawacheck/ingest/gates.py` runs ten checks (including positive prices, unit-specific plausible bands, no duplicate `(formulation, unit)`, expected row count, ±10% row-count delta against the previous run, and complete row accounting). All ten run so every failure is reported at once.
+
+Transaction boundaries are deliberately split (`src/dawacheck/ingest/promote.py`, ADR-007): bronze metadata commits first, then ALL gold writes plus `ingest_run(status='promoted')` run in **one** transaction. If any gate fails or PostgreSQL rejects a constraint, gold rolls back completely, and a separate transaction records `ingest_run(status='failed')` with the full `gate_results_json`.
+
+**How it fails.**
+
+- Putting `ingest_run` inside the rolled-back transaction erases the evidence that the job failed. Keeping failed-run logging in its own transaction solves that.
+- Setting overly tight price bands rejects real high-cost oncology biologics (we calibrated our bands against all 911 real 2026 NPPA rows, where real vials reach ₹56,039).
+
+---
+
+## Slowly changing dimensions (SCD2) (Phase 3)
+
+**What it is.** Instead of overwriting an old price with `UPDATE`, you keep the old row with an end date (`valid_to`) and insert a new row with the new start date (`valid_from`) and `valid_to = NULL`.
+
+**Why it exists.** Rule R1 compares an MRP against the ceiling price that was legally in force *on the date of that MRP* (and checks whether 60 days had elapsed since notification). Overwriting the 2026 ceiling when a 2027 revision arrives would make historical checks wrong.
+
+**How we did it.** `src/dawacheck/ingest/scd2.py` computes transitions as pure functions property-tested with Hypothesis (no gaps, no overlaps, idempotent). In PostgreSQL, a partial unique index (`UNIQUE (formulation_id, unit) WHERE valid_to IS NULL`) makes it physically impossible for two ceiling prices to be simultaneously active for the same medicine and unit.
+
+**How it fails.**
+
+- Applying notifications out of chronological order breaks history. Our code refuses any `valid_from` older than the active row (`Scd2OrderError`) and rolls back; historical backfills replay from bronze in manifest order.
+
+---
+
+## Scheduled workflows and silent failures (Phase 3)
+
+**What it is.** A background job that runs on a calendar (`cron` in GitHub Actions) instead of waiting for a human to click a button.
+
+**Why it exists.** Government price orders can change or disappear between code deploys. Checking them automatically every week catches format drift early instead of months later.
+
+**How we did it.** `.github/workflows/pipeline.yml` runs every Monday at 03:30 UTC (09:00 IST) and can also be triggered manually with `--offline` or `--accept-delta`. If any step fails, a final `if: failure()` step opens a GitHub issue containing the run URL and the last 60 lines of logs so nobody can miss it.
+
+**How it fails.**
+
+- A scheduled job that fails quietly in an Actions tab nobody checks is indistinguishable from no job at all. Opening an issue on failure turns a silent failure into an actionable alert.
+- In GitHub Actions, scheduled workflows on inactive repositories are automatically paused after 60 days of no commits; keep an eye on the workflow status once the project matures.

@@ -1,0 +1,97 @@
+# Scheduled NPPA data pipeline check (SPEC §4.3).
+#
+# Runs weekly and on manual dispatch. Before Phase 9 deploys a production
+# database, this runs against an ephemeral PostgreSQL 16 service container to
+# verify that the live NPPA Gazette documents in data/sources/nppa.csv still
+# download cleanly, satisfy the PDF schema contract and pass every quality gate
+# (format-drift detection). On failure, opens a GitHub issue instead of failing
+# silently.
+name: Data pipeline
+
+on:
+  schedule:
+    # Mondays 03:30 UTC (09:00 IST)
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      offline:
+        description: "Run against committed fixtures instead of live HTTPS"
+        type: boolean
+        default: false
+      accept_delta:
+        description: "Pass --accept-delta to allow a row-count change beyond +/-10%"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: data-pipeline
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.13.7"
+
+jobs:
+  nppa:
+    name: NPPA ceiling-price pipeline
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dawacheck
+          POSTGRES_PASSWORD: dawacheck
+          POSTGRES_DB: dawacheck_pipeline
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dawacheck -d dawacheck_pipeline"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql://dawacheck:dawacheck@localhost:5432/dawacheck_pipeline
+      LOG_FORMAT: json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Upgrade schema and validate curation files
+        run: |
+          uv run dawacheck db upgrade
+          uv run dawacheck curation validate
+      - name: Run NPPA pipeline
+        id: run_pipeline
+        run: |
+          set -o pipefail
+          FLAGS=""
+          if [ "${{ inputs.offline }}" = "true" ]; then
+            FLAGS="$FLAGS --offline"
+          fi
+          if [ "${{ inputs.accept_delta }}" = "true" ]; then
+            FLAGS="$FLAGS --accept-delta"
+          fi
+          uv run dawacheck pipeline run --source nppa $FLAGS 2>&1 | tee pipeline-output.log
+      - name: Record freshness status
+        if: always()
+        run: uv run dawacheck pipeline status 2>&1 | tee -a pipeline-output.log
+      - name: Open GitHub issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BODY="Scheduled NPPA pipeline run failed (run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).
+
+          \`\`\`
+          $(tail -n 60 pipeline-output.log 2>/dev/null || echo 'No log captured.')
+          \`\`\`"
+          gh issue create \
+            --title "Data pipeline failed: NPPA ($(date -u +%Y-%m-%d))" \
+            --body "$BODY"

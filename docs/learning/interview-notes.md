@@ -67,3 +67,21 @@ I ran it over all 767 rows of a real NPPA notification. A test requires every se
 ### 5. "How do you keep documentation from drifting away from the code?"
 
 Each rule has an ID and a plain statement in `src/dawacheck/domain/rules.py`. The methodology page repeats each statement word for word and cites the tests that prove it. A test fails if a rule is missing or reworded, or if a cited test does not exist. I checked that it fails by deleting a rule from the page.
+
+## Phase 3 — Data pipeline
+
+### 1. "How do you stop a corrupted government PDF from breaking live ceiling prices?"
+
+With three layers of defence (`src/dawacheck/ingest/nppa/extract.py`, `gates.py`, `promote.py`, ADR-007). First, the PDF extractor enforces a schema contract: expected `S.O.` number, 7-column header `(1)..(6b)`, 8 drawn column grid lines, contiguous serials `1..N`, and the `Notes:` terminator — a truncated PDF fails before silver parsing even starts. Second, ten quality gates run before any write to gold (positive prices, unit-calibrated price bands, no duplicate `(formulation, unit)`, complete row accounting `parsed + queued == rows_in`, and a ±10% row-count delta check against the previous promoted run). Third, gold promotion happens in one PostgreSQL transaction while bronze and failed `ingest_run` rows commit in separate transactions, so a failure rolls back gold cleanly without erasing the audit log. An integration test (`tests/integration/test_pipeline.py`) snapshots every gold table before running a truncated PDF and an outlier-price batch and asserts gold is byte-for-byte identical afterwards.
+
+### 2. "Why read PDF drawing rectangles instead of running regexes on extracted text?"
+
+In Phase 2, flat text extraction had no column delimiter between `Medicines` and `Dosage form and strength`. When rows wrapped across lines, dosage-form modifiers (`Conventional/Effervescent/Dispersible/`, `Inhalation (`) leaked into the medicine name. Inspecting the PDF content streams revealed that all three 2026 NPPA Gazette PDFs draw exact rectangular borders (`re` operators) for all 7 columns. Extracting text inside those cell bounding boxes parsed all 911 rows (767 + 138 + 6) with 100% contiguous serials and zero column leakage — and immediately surfaced a real Phase 2 domain bug: `MDI` and `DPI` inhalers had been merged into one `inhaler` form, causing Budesonide MDI (₹2.08/dose) and DPI (₹3.41/dose) to collide. Separating them in `domain/forms.py` eliminated every duplicate and prevented an unsafe MDI↔DPI substitution.
+
+### 3. "Why SCD2 rows inside one transaction instead of a versioned release pointer?"
+
+Rule R1 requires comparing an MRP against the ceiling price valid *on that MRP's date* and verifying a 60-day transition window since notification (`domain/ceiling.py`), so overwriting prices in place would break legal accuracy. A versioned release pointer would duplicate unchanged rows on every single-drug amendment and add a release filter to every API query for a corpus of ~1,000 scheduled formulations. SCD2 keeps history natural, a PostgreSQL partial unique index (`WHERE valid_to IS NULL`) enforces one active ceiling at the database level, and Hypothesis property tests (`tests/unit/ingest/test_scd2.py`) prove the transition logic never creates gaps or overlaps and is strictly idempotent. See ADR-007.
+
+### 4. "Why use a hand-maintained notification manifest instead of scraping NPPA's circulars page?"
+
+NPPA's `robots.txt` returns HTTP 403, so our politeness rule (CLAUDE.md rule 7) treats the site as document-level fetches only, never automated crawling. Listing each Gazette notification in `data/sources/nppa.csv` with its URL, S.O. number, notification date and effective date means every new order is human-reviewed in git, conditional GET (`If-None-Match` / `If-Modified-Since`) avoids re-downloading unchanged PDFs, and a weekly GitHub Actions workflow (`.github/workflows/pipeline.yml`) checks the listed documents for drift and opens an issue if anything breaks. See ADR-015.

@@ -51,9 +51,9 @@ All commands run from the repository root. `make help` prints this list from the
 | `make db-reset` | Drop and rebuild the local schema. Refuses outside `APP_ENV=local\|test` |
 | `make web-check` | Web lint, type check (`next typegen && tsc`) and production build |
 | `make eval` | OCR evaluation. Stub until Phase 6: exits 2 |
-| `make pipeline SOURCE=…` | Data pipeline for one source. Stub until Phase 3: exits 2 |
+| `make pipeline SOURCE=…` | Run the data pipeline for one source (e.g. `make pipeline SOURCE=nppa PIPELINE_FLAGS=--offline`). Jan Aushadhi exits 2 until gate G1 clears |
 
-Direct tools: `uv run dawacheck --help` (CLI), `uv run pytest tests/unit/test_x.py -k name` (one test), `uv run pre-commit run --all-files` (all hooks). After a deliberate parser change, `UPDATE_GOLDEN=1 uv run pytest tests/unit/domain/test_nppa_fixture.py` regenerates the list of NPPA rows the parsers cannot read; review its diff.
+Direct tools: `uv run dawacheck --help` (CLI), `uv run dawacheck pipeline status` (freshness and counts), `uv run dawacheck curation validate` (validate `data/curation/*.csv`), `uv run dawacheck curation load` (sync curation CSVs to PostgreSQL), `uv run pytest tests/unit/test_x.py -k name` (one test), `uv run pre-commit run --all-files` (all hooks). After a deliberate parser change, `UPDATE_GOLDEN=1 uv run pytest tests/unit/domain/test_nppa_fixture.py` regenerates the list of NPPA rows the parsers cannot read; review its diff.
 
 Local ports are deliberately non-default (db 55432, api 8010) so they do not clash with other projects or a system PostgreSQL; override with `DAWACHECK_DB_PORT`, `DAWACHECK_API_PORT`, `DAWACHECK_WEB_PORT`.
 

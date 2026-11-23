@@ -47,7 +47,7 @@ The two findings that change the plan are S3 (the Jan Aushadhi list cannot be ta
 - **robots.txt [P]:** `https://www.nppa.gov.in/robots.txt` returns HTTP 403 (the home page returns 200 to the same client), so no robots rules are published. Treated as: manual, low-rate, document-level fetches only.
 - **Terms [P]:** <https://www.nppa.gov.in/en/copyrightpolicy>: "Material featured on this site may be reproduced free of charge in any format or media without requiring specific permission. This is subject to the material being reproduced accurately and not being used in a derogatory manner or in a misleading context. Where the material is being published or issued to others, the source must be prominently acknowledged."
 - **Redistributable: yes, with attribution.** No named open licence.
-- **Open:** the 138-row and 6-row notifications and the separately notified categories were not downloaded (one sample per source).
+- **Other 2026 annual WPI notifications [P, fetched 2026-11-22]:** S.O. 1581(E) (138 rows under NLEM 2015, 1,431,190 bytes, SHA-256 `5447f882902216c4ea63d23916a70f3ecd71c1466d83369c0f7dee3dc6c81a4d`) and S.O. 1582(E) (6 rows under NLEM 2011, 761,526 bytes, SHA-256 `2edae1205ae68a4a449084eb02fa22b6b60df73401d26f5fbe5ec4ba5fe38ffe`) share the exact 7-column Gazette table layout and are committed under `data/fixtures/nppa/` with provenance in `data/fixtures/nppa/SOURCE.md` and listed in `data/sources/nppa.csv`. Separately notified categories (stents, IV fluids with special features, etc.) remain out of scope for now (see `docs/PLAN.md` backlog).
 
 ## S2 — Brand-level prices
 
@@ -146,4 +146,4 @@ Limits of that test: the 40 names are my selection, not a sales-weighted sample;
 
 ## Politeness and identification
 
-The pipeline will identify itself with a User-Agent and a contact URL (CLAUDE.md rule 7). No public repository URL exists yet, so Phase 0 used a generic client string. Choosing the contact URL is a human task before Phase 3.
+The pipeline identifies itself as `DawaCheck-pipeline/0.1.0 (+https://github.com/shreyescodes/Dawa-Check)` (`src/dawacheck/ingest/http.py`, approved 2026-11-22), limits itself to ≤ 1 request/second, forbids redirects, sends `If-None-Match` / `If-Modified-Since` conditional headers, and only downloads URLs explicitly listed in `data/sources/nppa.csv` (ADR-015).
