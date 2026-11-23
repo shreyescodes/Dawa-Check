@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import csv
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
+from dawacheck.domain.forms import FormReading, parse_dosage_form
 from dawacheck.domain.gst import gst_table_from_rows
 from dawacheck.domain.matching import SaltEquivalences
+from dawacheck.domain.pack import PackUnit
+from dawacheck.domain.quantity import parse_strengths
+from dawacheck.domain.results import NotRecognised
 
 CURATION = Path(__file__).resolve().parents[3] / "data" / "curation"
 
@@ -22,6 +27,17 @@ COLUMNS = {
         "reviewed_by",
     ],
     "ceiling_notes.csv": ["note", "kind", "ingredient", "detail", "source"],
+    "ceiling_ratio_rules.csv": [
+        "note",
+        "source_notification_ref",
+        "source_serial",
+        "ingredient",
+        "dosage_form",
+        "strength",
+        "unit",
+        "price_multiplier",
+        "source",
+    ],
 }
 
 
@@ -51,3 +67,14 @@ def test_salt_equivalences_load_and_every_row_was_reviewed() -> None:
     for row in salt_rows:
         assert row["reviewed_by"].strip(), f"unreviewed salt equivalence: {row}"
     SaltEquivalences((r["ingredient"], r["salt_form_a"], r["salt_form_b"]) for r in salt_rows)
+
+
+def test_ceiling_ratio_rules_parse_with_the_domain_parsers() -> None:
+    note_codes = {row["note"] for row in rows("ceiling_notes.csv")}
+    for row in rows("ceiling_ratio_rules.csv"):
+        assert row["note"] in note_codes
+        assert int(row["source_serial"]) > 0
+        assert isinstance(parse_dosage_form(row["dosage_form"]), FormReading), row
+        assert not isinstance(parse_strengths(row["strength"]), NotRecognised), row
+        assert PackUnit(row["unit"])
+        assert Decimal(row["price_multiplier"]) > 0

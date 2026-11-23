@@ -9,6 +9,9 @@
 # Local, uncommitted working area (Phase 0 samples, throwaway scripts, notes)
 .local/
 
+# Bronze raw-file store populated by the pipeline at runtime
+data/bronze/
+
 # Python
 __pycache__/
 *.py[cod]

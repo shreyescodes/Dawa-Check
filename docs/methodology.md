@@ -26,7 +26,7 @@ We only compare products whose ingredients and strength come from an official li
 
 When text cannot be read with certainty, we do not guess. For example, a form described as "film coated tablet" or "long acting injection" is set aside for review rather than read as a plain tablet or injection, because the extra words can change what the medicine is.
 
-We tested this on NPPA's March 2026 ceiling-price notification. Of its 767 rows, our readers understood 672 exactly. The other 95 are listed with the reason in `tests/golden/nppa_s01575e_unparsed.txt`. Most are vaccines and medical gases with no stated strength, prices that depend on the fill size, and kits.
+We tested this on NPPA's March 2026 ceiling-price notification. Of its 767 rows, our readers understood 671 exactly. The other 96 are listed with the reason in `tests/golden/nppa_s01575e_unparsed.txt`. Most are vaccines and medical gases with no stated strength, prices that depend on the fill size, and kits.
 
 ## Prices and potential savings
 

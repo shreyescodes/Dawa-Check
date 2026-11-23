@@ -1,0 +1,4 @@
+series,notification_ref,notified_on,effective_from,url,fixture_path,expected_rows,nlem_ref,notes
+nlem2022,S.O. 1575(E),2026-03-25,2026-04-01,https://www.nppa.gov.in/storage/uploads/tender/0fd8be342c35d5a46a13b281cadc5e4f.pdf,data/fixtures/nppa/so-1575e-2026-03-25-ceiling-prices-nlem2022.pdf,767,NLEM 2022,"Annual WPI revision (+0.64956%) for 767 scheduled formulations under NLEM 2022"
+nlem2015,S.O. 1581(E),2026-03-25,2026-04-01,https://www.nppa.gov.in/storage/uploads/tender/0d883ca9b600c8a13cec452376176fc4.pdf,data/fixtures/nppa/so-1581e-2026-03-25-ceiling-prices-nlem2015.pdf,138,NLEM 2015,"Annual WPI revision (+0.64956%) for 138 scheduled formulations under NLEM 2015"
+nlem2011,S.O. 1582(E),2026-03-25,2026-04-01,https://www.nppa.gov.in/storage/uploads/tender/99a121ab98c1267e155d9cdbac87a654.pdf,data/fixtures/nppa/so-1582e-2026-03-25-ceiling-prices-nlem2011.pdf,6,NLEM 2011,"Annual WPI revision (+0.64956%) for 6 scheduled formulations under NLEM 2011"

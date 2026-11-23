@@ -14,6 +14,9 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files
         args: ["--maxkb=1024"]
+        # Official NPPA Gazette notification S.O. 1581(E) (138 NLEM 2015 formulations) is 1.4 MB;
+        # kept as an offline CI fixture with attribution (see data/fixtures/nppa/SOURCE.md).
+        exclude: ^data/fixtures/nppa/so-1581e-2026-03-25-ceiling-prices-nlem2015\.pdf$
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1

@@ -13,6 +13,7 @@ from dawacheck.domain.forms import (
     Route,
     form_phrases,
     parse_dosage_form,
+    release_phrases,
 )
 from dawacheck.domain.results import NotRecognised
 
@@ -56,6 +57,8 @@ from dawacheck.domain.results import NotRecognised
             ReleaseType.IR,
             Route.INHALED,
         ),
+        ("Inhalation (MDI)", DosageForm.METERED_DOSE_INHALER, ReleaseType.IR, Route.INHALED),
+        ("Inhalation (DPI)", DosageForm.DRY_POWDER_INHALER, ReleaseType.IR, Route.INHALED),
         (
             "Respirator solution for use in nebulizer",
             DosageForm.INHALATION_SOLUTION,
@@ -75,6 +78,7 @@ def test_forms_are_read(text: str, form: DosageForm, release: ReleaseType, route
         ("Long acting tablet", "not understood"),  # an unknown qualifier is not ignored
         ("Film coated tablet", "not understood"),
         ("Tablet capsule", "more than one dosage form"),
+        ("Inhalation (MDI/DPI)", "more than one dosage form"),
         ("Tablet SR ER", "more than one release type"),
         ("Solution", "no dosage form"),  # oral, injectable or topical? not guessed
         ("Retention Enema (Foam)", "not understood"),
@@ -100,6 +104,21 @@ def test_release_labels_are_never_merged() -> None:
 def test_every_known_phrase_is_read_on_its_own() -> None:
     for phrase in form_phrases():
         assert isinstance(parse_dosage_form(phrase), FormReading), phrase
+
+
+def test_every_release_phrase_combines_with_tablet() -> None:
+    for phrase in release_phrases():
+        reading = parse_dosage_form(f"Tablet {phrase}")
+        assert isinstance(reading, FormReading), phrase
+        assert reading.release != ReleaseType.IR
+
+
+def test_mdi_and_dpi_are_distinct_dosage_forms() -> None:
+    mdi = parse_dosage_form("Inhalation (MDI)")
+    dpi = parse_dosage_form("Inhalation (DPI)")
+    assert isinstance(mdi, FormReading)
+    assert isinstance(dpi, FormReading)
+    assert mdi.form != dpi.form
 
 
 @given(st.sampled_from(form_phrases()), st.sampled_from(["", " ", "  "]))

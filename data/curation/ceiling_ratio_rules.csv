@@ -1,0 +1,7 @@
+note,source_notification_ref,source_serial,ingredient,dosage_form,strength,unit,price_multiplier,source
+h,S.O. 1575(E),287,Enoxaparin,Injection,100 mg/ml,ml,10,"NPPA S.O. 1575(E) dated 25 Mar 2026, S.N. 287 and note (h): Rs. 114.68 per 0.10 ml equals Rs. 1146.80 per 1 ml for 40 mg/0.4 ml, 60 mg/0.6 ml and other strengths at the 10 mg/0.1 ml ratio"
+i,S.O. 1575(E),567,Paclitaxel,Injection,6 mg/ml,ml,1,"NPPA S.O. 1575(E) dated 25 Mar 2026, S.N. 567 and note (i): Rs. 220.61 per 1 ml for 30 mg/5 ml (6 mg/ml) and other exact 6 mg/ml strengths (e.g. 300 mg/50 ml)"
+i,S.O. 1575(E),567,Paclitaxel,Injection,100 mg/16.7 ml,ml,1,"NPPA S.O. 1575(E) dated 25 Mar 2026, S.N. 567 and note (i): Rs. 220.61 per 1 ml for 100 mg/16.7 ml (and exact equivalent 200 mg/33.4 ml)"
+i,S.O. 1575(E),567,Paclitaxel,Injection,260 mg/43.4 ml,ml,1,"NPPA S.O. 1575(E) dated 25 Mar 2026, S.N. 567 and note (i): Rs. 220.61 per 1 ml for 260 mg/43.4 ml"
+i,S.O. 1575(E),567,Paclitaxel,Injection,250 mg/41.7 ml,ml,1,"NPPA S.O. 1575(E) dated 25 Mar 2026, S.N. 567 and note (i): Rs. 220.61 per 1 ml for 250 mg/41.7 ml"
+j,S.O. 1575(E),109,Budesonide,Respirator solution for use in nebulizer,0.5 mg/2 ml,ml,1,"NPPA S.O. 1575(E) dated 25 Mar 2026, S.N. 109 and note (j): 2 ml respule of 0.5 mg at twice the 1 ml ceiling (Rs. 24.38 per 2 ml = Rs. 12.19 per 1 ml)"

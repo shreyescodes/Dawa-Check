@@ -40,6 +40,8 @@ class DosageForm(StrEnum):
     ENEMA = "enema"
     LOZENGE = "lozenge"
     INHALER = "inhaler"
+    METERED_DOSE_INHALER = "metered_dose_inhaler"
+    DRY_POWDER_INHALER = "dry_powder_inhaler"
     INHALATION_SOLUTION = "inhalation_solution"
     INHALATION_LIQUID = "inhalation_liquid"
     NASAL_SPRAY = "nasal_spray"
@@ -146,13 +148,19 @@ _add(DosageForm.SUPPOSITORY, Route.RECTAL, "suppository", "suppositories")
 _add(DosageForm.PESSARY, Route.VAGINAL, "pessary", "pessaries")
 _add(DosageForm.ENEMA, Route.RECTAL, "enema", "retention enema")
 _add(DosageForm.LOZENGE, Route.ORAL, "lozenge", "lozenges")
+_add(DosageForm.INHALER, Route.INHALED, "inhaler")
 _add(
-    DosageForm.INHALER,
+    DosageForm.METERED_DOSE_INHALER,
     Route.INHALED,
-    "inhaler",
     "metered dose inhaler",
+    "inhalation mdi",
     "mdi",
+)
+_add(
+    DosageForm.DRY_POWDER_INHALER,
+    Route.INHALED,
     "dry powder inhaler",
+    "inhalation dpi",
     "dpi",
 )
 _add(
@@ -198,6 +206,11 @@ _LONGEST_PHRASE = max(len(p) for p in [*_FORMS, *_RELEASES, *_IGNORED])
 def form_phrases() -> tuple[str, ...]:
     """Every dosage-form phrase the reader knows, for locating a form inside longer text."""
     return tuple(" ".join(tokens) for tokens in _FORMS)
+
+
+def release_phrases() -> tuple[str, ...]:
+    """Every release-type phrase the reader knows ("sustained release", "sr", ...)."""
+    return tuple(" ".join(tokens) for tokens in _RELEASES)
 
 
 def parse_dosage_form(text: str) -> Parsed[FormReading]:
