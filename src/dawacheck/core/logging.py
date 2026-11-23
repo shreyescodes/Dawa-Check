@@ -20,7 +20,7 @@ import structlog
 from structlog.tracebacks import ExceptionDictTransformer
 from structlog.typing import FilteringBoundLogger, Processor
 
-from dawacheck.core.config import Settings
+from dawacheck.core.config import Environment, Settings
 
 _HANDLER_NAME = "dawacheck"
 
@@ -52,8 +52,8 @@ def configure_logging(settings: Settings, stream: TextIO | None = None) -> None:
     structlog.configure(
         processors=[*shared, *render],
         wrapper_class=structlog.make_filtering_bound_logger(level),
-        logger_factory=structlog.WriteLoggerFactory(file=stream or sys.stdout),
-        cache_logger_on_first_use=stream is None,
+        logger_factory=structlog.WriteLoggerFactory(file=stream),
+        cache_logger_on_first_use=(stream is None and settings.app_env is not Environment.TEST),
     )
 
     # Libraries (uvicorn, SQLAlchemy, Alembic) use the standard library logger.

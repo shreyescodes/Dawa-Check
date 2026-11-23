@@ -101,6 +101,20 @@ class IngestRun(Base):
 
 class Ingredient(Base):
     __tablename__ = "ingredient"
+    __table_args__ = (
+        Index(
+            "ix_ingredient_inn_trgm",
+            "inn_name",
+            postgresql_using="gin",
+            postgresql_ops={"inn_name": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_ingredient_display_trgm",
+            "display_name",
+            postgresql_using="gin",
+            postgresql_ops={"display_name": "gin_trgm_ops"},
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     inn_name: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
@@ -113,6 +127,19 @@ class Ingredient(Base):
 
 class FormulationRow(Base):
     __tablename__ = "formulation"
+    __table_args__ = (
+        Index(
+            "ix_formulation_search_trgm",
+            "search_text",
+            postgresql_using="gin",
+            postgresql_ops={"search_text": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_formulation_search_tsv",
+            text("to_tsvector('simple', search_text)"),
+            postgresql_using="gin",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     key: Mapped[str] = mapped_column(String(512), unique=True, nullable=False)
@@ -122,6 +149,7 @@ class FormulationRow(Base):
     is_scheduled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     separately_priced: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     nlem_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    search_text: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
 
 
 class FormulationComponentRow(Base):
@@ -251,3 +279,113 @@ class MatchReviewQueueRow(Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ProductRow(Base):
+    __tablename__ = "product"
+    __table_args__ = (
+        CheckConstraint(
+            "channel IN ('brand', 'jan_aushadhi', 'generic')",
+            name="ck_product_channel",
+        ),
+        CheckConstraint(
+            "mapping_source IN ('official_list', 'curated_csv', 'parser_inferred')",
+            name="ck_product_mapping_source",
+        ),
+        CheckConstraint("pack_qty > 0", name="ck_product_pack_qty_positive"),
+        CheckConstraint(
+            "mapping_confidence >= 0 AND mapping_confidence <= 1",
+            name="ck_product_mapping_confidence",
+        ),
+        Index("ix_product_formulation_mapping", "formulation_id", "mapping_source"),
+        Index(
+            "ix_product_search_trgm",
+            "search_text",
+            postgresql_using="gin",
+            postgresql_ops={"search_text": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_product_search_tsv",
+            text("to_tsvector('simple', search_text)"),
+            postgresql_using="gin",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    formulation_id: Mapped[int | None] = mapped_column(ForeignKey("formulation.id"), nullable=True)
+    brand_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    manufacturer: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    channel: Mapped[str] = mapped_column(String(32), nullable=False)
+    pack_qty: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    pack_unit: Mapped[str] = mapped_column(String(32), nullable=False)
+    pack_desc: Mapped[str] = mapped_column(String(200), nullable=False)
+    mapping_source: Mapped[str] = mapped_column(String(32), nullable=False)
+    mapping_confidence: Mapped[Decimal] = mapped_column(Numeric(4, 3), nullable=False)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_artifact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("raw_artifact.id"), nullable=True
+    )
+    search_text: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+
+
+class PriceRow(Base):
+    """Officially published MRPs only (SCD2). User-entered MRPs are never stored (SPEC §2 R3)."""
+
+    __tablename__ = "price"
+    __table_args__ = (
+        CheckConstraint("mrp_pack > 0", name="ck_price_mrp_pack_positive"),
+        CheckConstraint("mrp_unit > 0", name="ck_price_mrp_unit_positive"),
+        CheckConstraint("valid_to IS NULL OR valid_to >= valid_from", name="ck_price_dates"),
+        UniqueConstraint("product_id", "valid_from", name="uq_price_product_from"),
+        Index(
+            "uq_price_active",
+            "product_id",
+            unique=True,
+            postgresql_where=text("valid_to IS NULL"),
+        ),
+        Index("ix_price_product", "product_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("product.id", ondelete="CASCADE"), nullable=False
+    )
+    mrp_pack: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    mrp_unit: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    unit: Mapped[str] = mapped_column(String(32), nullable=False)
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False)
+    valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_artifact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("raw_artifact.id"), nullable=True
+    )
+
+
+class CautionFlagRow(Base):
+    __tablename__ = "caution_flag"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('nti', 'biologic', 'device', 'controlled', "
+            "'antimicrobial', 'modified_release', 'other')",
+            name="ck_caution_flag_kind",
+        ),
+        CheckConstraint(
+            "(formulation_id IS NOT NULL) <> (ingredient_id IS NOT NULL)",
+            name="ck_caution_flag_single_target",
+        ),
+        Index("ix_caution_flag_formulation", "formulation_id"),
+        Index("ix_caution_flag_ingredient", "ingredient_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    formulation_id: Mapped[int | None] = mapped_column(
+        ForeignKey("formulation.id", ondelete="CASCADE"), nullable=True
+    )
+    ingredient_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ingredient.id", ondelete="CASCADE"), nullable=True
+    )
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    text_en: Mapped[str] = mapped_column(Text, nullable=False)
+    text_hi: Mapped[str] = mapped_column(Text, nullable=False)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)

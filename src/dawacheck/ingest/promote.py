@@ -32,6 +32,7 @@ from dawacheck.db.models import (
     Source,
 )
 from dawacheck.domain.quantity import strength_key
+from dawacheck.domain.search import build_formulation_search_text
 from dawacheck.ingest.curation import CurationBundle, sync_curation_to_db
 from dawacheck.ingest.gates import GateReport, SilverBatch, evaluate_gates
 from dawacheck.ingest.scd2 import Scd2Error, Scd2Record, Scd2Update, plan_scd2_transition
@@ -405,6 +406,7 @@ async def _write_gold(
 
     for ceiling in batch.all_ceilings:
         form = ceiling.formulation
+        computed_search = build_formulation_search_text(form, ceiling.ingredient_display_names)
         if form.key not in formulation_rows:
             frow = FormulationRow(
                 key=form.key,
@@ -414,6 +416,7 @@ async def _write_gold(
                 is_scheduled=True,
                 separately_priced=form.key in separately_priced_keys,
                 nlem_ref=ceiling.nlem_ref,
+                search_text=computed_search,
             )
             session.add(frow)
             await session.flush()
@@ -442,6 +445,8 @@ async def _write_gold(
                 existing_form.separately_priced = True
             if existing_form.nlem_ref is None and ceiling.nlem_ref is not None:
                 existing_form.nlem_ref = ceiling.nlem_ref
+            if not existing_form.search_text:
+                existing_form.search_text = computed_search
 
     for key in separately_priced_keys:
         if key in formulation_rows:

@@ -106,14 +106,16 @@ def _gold_snapshot(settings: Settings) -> dict[str, list[tuple[object, ...]]]:
 
 
 def test_migration_0002_upgrades_and_downgrades_cleanly(db_settings: Settings) -> None:
-    migrate.upgrade(db_settings, "head")
+    migrate.downgrade(db_settings, "0001_baseline")
+    assert _public_tables(db_settings) == set()
+
+    migrate.upgrade(db_settings, "0002_pipeline_core")
     assert _public_tables(db_settings) == PIPELINE_TABLES
 
     migrate.downgrade(db_settings, "0001_baseline")
     assert _public_tables(db_settings) == set()
 
     migrate.upgrade(db_settings, "head")
-    assert _public_tables(db_settings) == PIPELINE_TABLES
 
 
 def test_full_offline_raw_to_gold_and_idempotent_rerun(

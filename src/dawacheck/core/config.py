@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["json", "console"] = "json"
     readiness_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
+    rate_limit_requests: int = Field(default=120, gt=0, le=10_000)
+    rate_limit_window_seconds: int = Field(default=60, gt=0, le=3600)
+    rate_limit_salt: SecretStr = SecretStr("local-dev-rate-limit-salt")
 
     @field_validator("database_url")
     @classmethod

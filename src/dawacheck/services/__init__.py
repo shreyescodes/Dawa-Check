@@ -1,1 +1,1 @@
-"""Use cases that combine domain rules with stored data. Arrives in Phase 4."""
+"""Use cases, search providers, caching and rate-limiting interfaces."""
