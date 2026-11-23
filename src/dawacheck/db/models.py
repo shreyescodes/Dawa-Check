@@ -1,0 +1,253 @@
+"""SQLAlchemy 2.0 table definitions for the Phase 3 data pipeline.
+
+ORM rows stay inside `db/` and `ingest/` / repository modules — they are never
+returned directly from API endpoints (SPEC §9). All timestamps are UTC, and all
+money and strength columns use exact `NUMERIC` types (`Decimal`, never float).
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Source(Base):
+    __tablename__ = "source"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    slug: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    homepage_url: Mapped[str] = mapped_column(Text, nullable=False)
+    licence_note: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class RawArtifact(Base):
+    __tablename__ = "raw_artifact"
+    __table_args__ = (
+        UniqueConstraint("source_id", "sha256", name="uq_raw_artifact_source_sha256"),
+        CheckConstraint("size_bytes > 0", name="ck_raw_artifact_size_positive"),
+        Index("ix_raw_artifact_source_series", "source_id", "series"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("source.id"), nullable=False)
+    series: Mapped[str] = mapped_column(String(64), nullable=False)
+    notification_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    http_etag: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    http_last_modified: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    http_content_type: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class IngestRun(Base):
+    __tablename__ = "ingest_run"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('promoted', 'no_op', 'failed')",
+            name="ck_ingest_run_status",
+        ),
+        Index(
+            "ix_ingest_run_source_series_status",
+            "source_id",
+            "series",
+            "status",
+            "finished_at",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("source.id"), nullable=False)
+    raw_artifact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("raw_artifact.id"), nullable=True
+    )
+    series: Mapped[str] = mapped_column(String(64), nullable=False)
+    notification_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    rows_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rows_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rows_queued: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rows_derived: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    gate_results_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class Ingredient(Base):
+    __tablename__ = "ingredient"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    inn_name: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    synonyms: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=text("'{}'::text[]")
+    )
+    atc_code: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+
+class FormulationRow(Base):
+    __tablename__ = "formulation"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column(String(512), unique=True, nullable=False)
+    dosage_form: Mapped[str] = mapped_column(String(64), nullable=False)
+    release_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    route: Mapped[str] = mapped_column(String(32), nullable=False)
+    is_scheduled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    separately_priced: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    nlem_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class FormulationComponentRow(Base):
+    __tablename__ = "formulation_component"
+    __table_args__ = (
+        UniqueConstraint("formulation_id", "ingredient_id", name="uq_formulation_component"),
+        Index("ix_formulation_component_ingredient", "ingredient_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    formulation_id: Mapped[int] = mapped_column(
+        ForeignKey("formulation.id", ondelete="CASCADE"), nullable=False
+    )
+    ingredient_id: Mapped[int] = mapped_column(ForeignKey("ingredient.id"), nullable=False)
+    salt_form: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    strength_value: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)
+    strength_unit: Mapped[str] = mapped_column(String(32), nullable=False)
+    per_value: Mapped[Decimal | None] = mapped_column(Numeric(18, 6), nullable=True)
+    per_unit: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    strength_key: Mapped[str] = mapped_column(String(128), nullable=False)
+
+
+class CeilingPriceRow(Base):
+    __tablename__ = "ceiling_price"
+    __table_args__ = (
+        CheckConstraint("unit_price_ex_gst > 0", name="ck_ceiling_price_positive"),
+        CheckConstraint(
+            "valid_to IS NULL OR valid_to >= valid_from",
+            name="ck_ceiling_price_dates",
+        ),
+        UniqueConstraint(
+            "formulation_id",
+            "unit",
+            "valid_from",
+            name="uq_ceiling_price_formulation_unit_from",
+        ),
+        Index(
+            "uq_ceiling_price_active",
+            "formulation_id",
+            "unit",
+            unique=True,
+            postgresql_where=text("valid_to IS NULL"),
+        ),
+        Index("ix_ceiling_price_formulation_unit", "formulation_id", "unit"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    formulation_id: Mapped[int] = mapped_column(ForeignKey("formulation.id"), nullable=False)
+    unit_price_ex_gst: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    unit: Mapped[str] = mapped_column(String(32), nullable=False)
+    notification_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    notified_on: Mapped[date] = mapped_column(Date, nullable=False)
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False)
+    valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    derived_from_note: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    raw_artifact_id: Mapped[int] = mapped_column(ForeignKey("raw_artifact.id"), nullable=False)
+
+
+class GstRateRow(Base):
+    __tablename__ = "gst_rate"
+    __table_args__ = (
+        CheckConstraint("rate >= 0 AND rate < 1", name="ck_gst_rate_range"),
+        CheckConstraint("valid_to IS NULL OR valid_to >= valid_from", name="ck_gst_rate_dates"),
+        UniqueConstraint("scope", "valid_from", name="uq_gst_rate_scope_from"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    scope: Mapped[str] = mapped_column(String(64), nullable=False, default="medicines")
+    rate: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False)
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False)
+    valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+
+class SaltFormEquivalenceRow(Base):
+    __tablename__ = "salt_form_equivalence"
+    __table_args__ = (
+        UniqueConstraint(
+            "ingredient_name",
+            "salt_form_a",
+            "salt_form_b",
+            name="uq_salt_form_equivalence",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ingredient_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    salt_form_a: Mapped[str] = mapped_column(String(128), nullable=False)
+    salt_form_b: Mapped[str] = mapped_column(String(128), nullable=False)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    reviewed_by: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class CeilingNoteRow(Base):
+    __tablename__ = "ceiling_note"
+    __table_args__ = (
+        UniqueConstraint("note_code", "ingredient_name", "source_ref", name="uq_ceiling_note"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    note_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    kind: Mapped[str] = mapped_column(String(64), nullable=False)
+    ingredient_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    detail: Mapped[str] = mapped_column(Text, nullable=False)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class MatchReviewQueueRow(Base):
+    __tablename__ = "match_review_queue"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'resolved', 'ignored')",
+            name="ck_review_queue_status",
+        ),
+        UniqueConstraint("raw_artifact_id", "row_ref", name="uq_review_queue_artifact_row"),
+        Index("ix_review_queue_status", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("source.id"), nullable=False)
+    raw_artifact_id: Mapped[int] = mapped_column(ForeignKey("raw_artifact.id"), nullable=False)
+    notification_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    row_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    raw_text: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_fields_json: Mapped[dict[str, str]] = mapped_column(JSONB, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -1,6 +1,8 @@
-"""The command-line tool is honest about what exists yet."""
+"""The command-line tool is honest about what exists and validates inputs cleanly."""
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
@@ -15,7 +17,7 @@ def test_help_lists_the_command_groups() -> None:
     result = runner.invoke(app, ["--help"])
 
     assert result.exit_code == 0
-    for command in ("version", "db", "pipeline", "eval"):
+    for command in ("version", "db", "pipeline", "curation", "eval"):
         assert command in result.output
 
 
@@ -26,11 +28,43 @@ def test_version_prints_the_package_version() -> None:
     assert result.output.strip() == __version__
 
 
-def test_pipeline_says_it_arrives_in_phase_3_and_fails() -> None:
-    result = runner.invoke(app, ["pipeline", "run", "--source", "nppa"])
+def test_pipeline_blocks_jan_aushadhi_with_gate_g1_and_rejects_unknown_source() -> None:
+    blocked = runner.invoke(app, ["pipeline", "run", "--source", "jan_aushadhi"])
+    assert blocked.exit_code == 2
+    assert "G1" in blocked.output
 
-    assert result.exit_code == 2
-    assert "Phase 3" in result.output
+    unknown = runner.invoke(app, ["pipeline", "run", "--source", "mystery"])
+    assert unknown.exit_code == 2
+    assert "Unknown source" in unknown.output
+
+
+def test_pipeline_fails_cleanly_on_missing_manifest(tmp_path: Path) -> None:
+    result = runner.invoke(
+        app,
+        [
+            "pipeline",
+            "run",
+            "--source",
+            "nppa",
+            "--offline",
+            "--manifest",
+            str(tmp_path / "missing.csv"),
+        ],
+    )
+    assert result.exit_code == 1
+    assert "Pipeline configuration error" in result.output
+
+
+def test_curation_validate_passes_on_committed_files_and_fails_on_broken_dir(
+    tmp_path: Path,
+) -> None:
+    ok = runner.invoke(app, ["curation", "validate"])
+    assert ok.exit_code == 0, ok.output
+    assert "Curation valid" in ok.output
+
+    bad = runner.invoke(app, ["curation", "validate", "--dir", str(tmp_path)])
+    assert bad.exit_code == 1
+    assert "Curation validation failed" in bad.output
 
 
 def test_eval_says_it_arrives_in_phase_6_and_fails() -> None:

@@ -26,12 +26,14 @@ dev: ## Run the whole stack: database, migrations, API (:8010), web (:3000)
 down: ## Stop the stack (keeps the database volume)
 	$(COMPOSE) down
 
-check: ## Lint, format check, strict types, architecture contracts, unit tests
+check: ## Lint, format, strict types, contracts, unit tests, domain coverage >= 90%
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy
 	uv run lint-imports
 	uv run pytest -m "not integration" --cov --cov-report=term-missing:skip-covered
+	@echo "Domain branch coverage (must be at least 90%):"
+	uv run coverage report --include='src/dawacheck/domain/*' --fail-under=90
 
 fmt: ## Auto-fix lint findings and format
 	uv run ruff check --fix .
@@ -58,6 +60,6 @@ web-check: ## Web lint, type check and production build
 eval: ## OCR evaluation (arrives in Phase 6; fails until then)
 	uv run dawacheck eval run
 
-pipeline: ## Run the data pipeline: make pipeline SOURCE=nppa (arrives in Phase 3)
-	@test -n "$(SOURCE)" || { echo "usage: make pipeline SOURCE=<source>"; exit 64; }
-	uv run dawacheck pipeline run --source $(SOURCE)
+pipeline: ## Run the data pipeline: make pipeline SOURCE=nppa [PIPELINE_FLAGS=--offline]
+	@test -n "$(SOURCE)" || { echo "usage: make pipeline SOURCE=<source> [PIPELINE_FLAGS=...]"; exit 64; }
+	uv run dawacheck pipeline run --source $(SOURCE) $(PIPELINE_FLAGS)

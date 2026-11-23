@@ -1,1 +1,1 @@
-"""Data pipeline: raw snapshots, parsing and quality gates. Arrives in Phase 3."""
+"""Data pipeline: bronze snapshots, silver parsing, quality gates and gold promotion."""

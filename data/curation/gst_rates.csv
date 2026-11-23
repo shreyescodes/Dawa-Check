@@ -1,0 +1,3 @@
+rate,valid_from,valid_to,source,notes
+0.12,2017-07-01,2025-09-21,"GST Council, 56th meeting, press release of 03 Sep 2025 (PIB PRID 2163555): ""Reduction of GST on all other drugs and medicines from 12% to 5%"". See docs/data-sources.md S7.","Highest rate that could apply to a medicine in this period. TODO(verify): whether any Chapter 30 medicine was taxed above 12% before 22 Sep 2025; Notification 1/2017-Central Tax (Rate) has not been read."
+0.05,2025-09-22,,"Notification No. 9/2025-Central Tax (Rate) dated 17 Sep 2025, Schedule I entries 225-236 (all Chapter 30 drugs and medicines), in force from 22 Sep 2025. See docs/data-sources.md S7.","2.5% central tax plus the matching state tax. Some named drugs are nil-rated; 5% is the highest."

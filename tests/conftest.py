@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 from collections.abc import Iterator
 from typing import Any
 
@@ -17,10 +18,16 @@ _ENV_VARS = ("APP_ENV", "DATABASE_URL", "LOG_LEVEL", "LOG_FORMAT", "READINESS_TI
 
 
 @pytest.fixture(autouse=True)
-def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """A DATABASE_URL exported in the developer's shell must not change test behaviour."""
     for name in _ENV_VARS:
         monkeypatch.delenv(name, raising=False)
+    yield
+    structlog.contextvars.clear_contextvars()
+    structlog.reset_defaults()
+    root = logging.getLogger()
+    for handler in [h for h in root.handlers if h.get_name() == "dawacheck"]:
+        root.removeHandler(handler)
 
 
 @pytest.fixture

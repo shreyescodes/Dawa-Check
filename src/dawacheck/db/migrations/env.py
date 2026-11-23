@@ -10,11 +10,11 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from dawacheck.core.config import Settings
+from dawacheck.db.models import Base
 
 config = context.config
 
-# No tables yet. Phase 3 sets this to the models' metadata for autogenerate.
-target_metadata = None
+target_metadata = Base.metadata
 
 
 def _database_url() -> str:
