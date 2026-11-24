@@ -85,3 +85,25 @@ Rule R1 requires comparing an MRP against the ceiling price valid *on that MRP's
 ### 4. "Why use a hand-maintained notification manifest instead of scraping NPPA's circulars page?"
 
 NPPA's `robots.txt` returns HTTP 403, so our politeness rule (CLAUDE.md rule 7) treats the site as document-level fetches only, never automated crawling. Listing each Gazette notification in `data/sources/nppa.csv` with its URL, S.O. number, notification date and effective date means every new order is human-reviewed in git, conditional GET (`If-None-Match` / `If-Modified-Since`) avoids re-downloading unchanged PDFs, and a weekly GitHub Actions workflow (`.github/workflows/pipeline.yml`) checks the listed documents for drift and opens an issue if anything breaks. See ADR-015.
+
+## Phase 4 — Public read API
+
+### 1. "Why keep search in PostgreSQL instead of adding Elasticsearch, Meilisearch or Typesense?"
+
+Because the benchmark said PostgreSQL is more than fast enough, and avoiding a second stateful service removes a sync pipeline, a failure mode and a hosting bill (`docs/adr/002-search-engine.md`). We kept search behind a `SearchProvider` protocol (`src/dawacheck/services/ports.py`) and built `analysis/bench_search.py` to seed a 10× synthetic corpus (7,500 formulations and 15,000 products). Every one of our 26 golden queries (typos like `paracetmol 500`, joined words like `dolo650`, combinations, MDI/DPI inhalers) hits the top 3, and sustained 50 rps load measures **p50 10.05 ms / p95 40.57 ms** against a 150 ms budget. `EXPLAIN ANALYZE` also paid off directly: disabling `pg_trgm` `%>` for ≤ 4-character tokens (where 5 trigrams caused wide fan-out) cut `dolo650` from 50.06 ms to 0.20 ms.
+
+### 2. "How do you prove your API has no N+1 query bugs?"
+
+By batching every lookup with `IN` clauses in `src/dawacheck/services/catalog.py` (fetching candidate formulations with identical ingredient sets in one `GROUP BY / HAVING` query, then bulk-loading their components, trusted products, active prices and salt equivalences) and **testing the SQL query count directly**. In `tests/integration/test_api_and_search.py`, a SQLAlchemy `before_cursor_execute` listener counts queries for `/v1/products/{id}/alternatives` and `/v1/analysis`, inserts 15 more products on the same formulation, and asserts the SQL query count stays identically constant.
+
+### 3. "How do you stop your API contract, server implementation and TypeScript frontend from drifting apart?"
+
+Three automated checks tie them together. First, `tests/unit/test_openapi_and_contracts.py` asserts live OpenAPI JSON matches the committed golden snapshot `tests/golden/openapi.json`. Second, Schemathesis fuzzes every operation in-process against that schema (using a custom `dawacheck-cursor` Hypothesis strategy so pagination cursors are genuinely exercised) — during Phase 4 it immediately caught a real gap where sending malformed JSON bytes to `POST /v1/analysis` returned HTTP `400` before `400` was documented in `PROBLEM_RESPONSES`. Third, `make api-client` generates `apps/web/lib/api/schema.d.ts` via `openapi-typescript`, wrapped by `apps/web/lib/api/client.ts`, and CI's `web` job runs both a zero-diff check on `schema.d.ts` and `tsc --noEmit`.
+
+### 4. "How does `POST /v1/analysis` compute savings and ceiling checks without storing or leaking health data?"
+
+It is strictly stateless (`src/dawacheck/services/analysis.py` + `src/dawacheck/api/v1/analysis.py`): the user's pack MRP, quantity and dates live only for the request, never touch a database write, and the response sends `Cache-Control: no-store` so CDNs and browsers never cache it. All ceiling checks pass `MrpSource.USER_ENTERED` to the pure domain rule R1 so user-typed prices always get the softer "re-check your pack" notice (and only show the Pharma Jan Samadhan helpline when `pack_confirmed=True`). Request logs still record only route templates (`/analysis`), error responses strip Pydantic's `input`/`ctx` fields so user strings are never echoed, and rate limiting hashes client IPs with a secret salt (`RATE_LIMIT_SALT`) in memory before counting (`src/dawacheck/api/rate_limit.py`).
+
+### 5. "Why serialize every rupee amount as a JSON string instead of a JSON number?"
+
+Because JavaScript `number` is IEEE-754 double-precision float, and a price read from PostgreSQL `NUMERIC(12, 4)` through Python `Decimal` loses exactness the moment JSON decodes it into a float in the browser (`0.1 + 0.2 !== 0.3`). Every monetary field in `src/dawacheck/api/v1/schemas.py` uses `MoneyStr` (`pattern=r"^-?\d+(?:\.\d{1,4})?$"`, e.g. `"8.1100"` or display `"126.00"`), so `openapi-typescript` generates `string` types in `apps/web/lib/api/schema.d.ts` and neither side ever introduces float rounding error.

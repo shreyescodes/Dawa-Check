@@ -1,0 +1,136 @@
+[
+  {
+    "category": "exact_strength",
+    "query": "paracetamol 500",
+    "expected_formulation_key": "paracetamol|500mg|tablet|ir|oral"
+  },
+  {
+    "category": "exact_strength",
+    "query": "paracetamol 650",
+    "expected_formulation_key": "paracetamol|650mg|tablet|ir|oral"
+  },
+  {
+    "category": "exact_strength",
+    "query": "metformin 500",
+    "expected_formulation_key": "metformin|500mg|tablet|ir|oral"
+  },
+  {
+    "category": "exact_strength",
+    "query": "atorvastatin 10 mg",
+    "expected_formulation_key": "atorvastatin|10mg|tablet|ir|oral"
+  },
+  {
+    "category": "exact_strength",
+    "query": "amlodipine 5",
+    "expected_formulation_key": "amlodipine|5mg|tablet|ir|oral"
+  },
+  {
+    "category": "exact_strength",
+    "query": "azithromycin 500",
+    "expected_formulation_key": "azithromycin|500mg|tablet|ir|oral"
+  },
+  {
+    "category": "exact_strength",
+    "query": "omeprazole 20",
+    "expected_formulation_key": "omeprazole|20mg|capsule|ir|oral"
+  },
+  {
+    "category": "exact_strength",
+    "query": "warfarin 5",
+    "expected_formulation_key": "warfarin|5mg|tablet|ir|oral"
+  },
+  {
+    "category": "joined_words",
+    "query": "metformin500",
+    "expected_formulation_key": "metformin|500mg|tablet|ir|oral"
+  },
+  {
+    "category": "joined_words_brand",
+    "query": "dolo650",
+    "expected_formulation_key": "paracetamol|650mg|tablet|ir|oral",
+    "expected_kind": "product"
+  },
+  {
+    "category": "joined_words",
+    "query": "atorvastatin20mg",
+    "expected_formulation_key": "atorvastatin|20mg|tablet|ir|oral"
+  },
+  {
+    "category": "typo",
+    "query": "paracetmol 500",
+    "expected_formulation_key": "paracetamol|500mg|tablet|ir|oral"
+  },
+  {
+    "category": "typo",
+    "query": "metfromin 500",
+    "expected_formulation_key": "metformin|500mg|tablet|ir|oral"
+  },
+  {
+    "category": "typo",
+    "query": "amoxicilin 500",
+    "expected_formulation_key": "amoxicillin|500mg|capsule|ir|oral"
+  },
+  {
+    "category": "typo",
+    "query": "atorvastain 10",
+    "expected_formulation_key": "atorvastatin|10mg|tablet|ir|oral"
+  },
+  {
+    "category": "typo",
+    "query": "amlodpine 5",
+    "expected_formulation_key": "amlodipine|5mg|tablet|ir|oral"
+  },
+  {
+    "category": "typo",
+    "query": "azithromicin 500",
+    "expected_formulation_key": "azithromycin|500mg|tablet|ir|oral"
+  },
+  {
+    "category": "typo",
+    "query": "levothyroxin",
+    "expected_formulation_prefix": "levothyroxine|"
+  },
+  {
+    "category": "leading_digit_hyphen",
+    "query": "5-fluorouracil",
+    "expected_formulation_key": "5-fluorouracil|50mg/ml|injection|ir|parenteral"
+  },
+  {
+    "category": "leading_digit_space",
+    "query": "5 fluorouracil",
+    "expected_formulation_key": "5-fluorouracil|50mg/ml|injection|ir|parenteral"
+  },
+  {
+    "category": "combination",
+    "query": "amoxicillin clavulanic",
+    "expected_formulation_key": "amoxicillin+clavulanic acid|500mg+125mg|tablet|ir|oral"
+  },
+  {
+    "category": "combination",
+    "query": "budesonide formoterol",
+    "expected_formulation_prefix": "budesonide+formoterol|"
+  },
+  {
+    "category": "brand_prefix",
+    "query": "glycomet 500",
+    "expected_formulation_key": "metformin|500mg|tablet|ir|oral",
+    "expected_kind": "product"
+  },
+  {
+    "category": "device_acronym",
+    "query": "budesonide mdi",
+    "expected_formulation_prefix": "budesonide|",
+    "expected_formulation_contains": "|metered_dose_inhaler|"
+  },
+  {
+    "category": "device_acronym",
+    "query": "budesonide dpi",
+    "expected_formulation_prefix": "budesonide|",
+    "expected_formulation_contains": "|dry_powder_inhaler|"
+  },
+  {
+    "category": "multi_word_inn",
+    "query": "sodium valproate 500",
+    "expected_formulation_key": "sodium valproate|500mg|tablet|ir|oral"
+  }
+]

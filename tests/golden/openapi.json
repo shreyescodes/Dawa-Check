@@ -1,0 +1,2165 @@
+{
+  "components": {
+    "schemas": {
+      "AlternativeItemSchema": {
+        "properties": {
+          "differences": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Differences",
+            "type": "array"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductSummarySchema"
+          },
+          "relation": {
+            "enum": [
+              "tier_a",
+              "tier_b"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "required": [
+          "product",
+          "relation",
+          "differences"
+        ],
+        "title": "AlternativeItemSchema",
+        "type": "object"
+      },
+      "AlternativeSavingSchema": {
+        "properties": {
+          "differences": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Differences",
+            "type": "array"
+          },
+          "per_unit_saving": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Unit Saving"
+          },
+          "potential_saving": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potential Saving"
+          },
+          "potential_saving_display": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potential Saving Display"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductSummarySchema"
+          },
+          "relation": {
+            "enum": [
+              "tier_a",
+              "tier_b"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "required": [
+          "product",
+          "relation",
+          "differences"
+        ],
+        "title": "AlternativeSavingSchema",
+        "type": "object"
+      },
+      "AnalysisItemRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "formulation_id": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formulation Id"
+          },
+          "pack_confirmed": {
+            "default": false,
+            "title": "Pack Confirmed",
+            "type": "boolean"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "quantity_needed": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Needed"
+          },
+          "user_mrp_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Mrp Date"
+          },
+          "user_mrp_pack": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Mrp Pack"
+          },
+          "user_pack_desc": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Pack Desc"
+          },
+          "user_pack_qty": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Pack Qty"
+          },
+          "user_pack_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AnalysisItemRequest",
+        "type": "object"
+      },
+      "AnalysisItemResponse": {
+        "properties": {
+          "active_ceiling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CeilingPriceSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/AlternativeSavingSchema"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "best_tier_a_saving": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Tier A Saving"
+          },
+          "cautions": {
+            "items": {
+              "$ref": "#/components/schemas/CautionSchema"
+            },
+            "title": "Cautions",
+            "type": "array"
+          },
+          "ceiling_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CeilingCheckSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display_title": {
+            "title": "Display Title",
+            "type": "string"
+          },
+          "formulation_id": {
+            "title": "Formulation Id",
+            "type": "integer"
+          },
+          "formulation_key": {
+            "title": "Formulation Key",
+            "type": "string"
+          },
+          "matched_product_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Product Id"
+          },
+          "quantity_needed": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Needed"
+          },
+          "suppress_cheaper_prompt": {
+            "title": "Suppress Cheaper Prompt",
+            "type": "boolean"
+          },
+          "user_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Unit"
+          },
+          "user_unit_price": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Unit Price"
+          }
+        },
+        "required": [
+          "formulation_id",
+          "formulation_key",
+          "display_title",
+          "alternatives",
+          "cautions",
+          "suppress_cheaper_prompt"
+        ],
+        "title": "AnalysisItemResponse",
+        "type": "object"
+      },
+      "AnalysisRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisItemRequest"
+            },
+            "maxItems": 25,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AnalysisRequest",
+        "type": "object"
+      },
+      "AnalysisResponse": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "savings_note": {
+            "title": "Savings Note",
+            "type": "string"
+          },
+          "total_potential_saving": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Potential Saving"
+          },
+          "total_potential_saving_display": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Potential Saving Display"
+          }
+        },
+        "required": [
+          "items",
+          "savings_note",
+          "disclaimer"
+        ],
+        "title": "AnalysisResponse",
+        "type": "object"
+      },
+      "CautionSchema": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_ref": {
+            "title": "Source Ref",
+            "type": "string"
+          },
+          "text_en": {
+            "title": "Text En",
+            "type": "string"
+          },
+          "text_hi": {
+            "title": "Text Hi",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text_en",
+          "text_hi",
+          "source_ref"
+        ],
+        "title": "CautionSchema",
+        "type": "object"
+      },
+      "CeilingCheckSchema": {
+        "properties": {
+          "allowed_unit_price": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Unit Price"
+          },
+          "escalation_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalation Notice"
+          },
+          "gst_rate": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gst Rate"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "CeilingCheckSchema",
+        "type": "object"
+      },
+      "CeilingNoteSchema": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "ingredient_name": {
+            "title": "Ingredient Name",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "note_code": {
+            "title": "Note Code",
+            "type": "string"
+          },
+          "source_ref": {
+            "title": "Source Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note_code",
+          "kind",
+          "ingredient_name",
+          "detail",
+          "source_ref"
+        ],
+        "title": "CeilingNoteSchema",
+        "type": "object"
+      },
+      "CeilingPriceSchema": {
+        "properties": {
+          "artifact_sha256": {
+            "title": "Artifact Sha256",
+            "type": "string"
+          },
+          "derived_from_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derived From Note"
+          },
+          "notification_ref": {
+            "title": "Notification Ref",
+            "type": "string"
+          },
+          "notified_on": {
+            "format": "date",
+            "title": "Notified On",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_price_ex_gst": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Unit Price Ex Gst",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          }
+        },
+        "required": [
+          "unit_price_ex_gst",
+          "unit",
+          "notification_ref",
+          "notified_on",
+          "valid_from",
+          "source_name",
+          "source_url",
+          "retrieved_at",
+          "artifact_sha256"
+        ],
+        "title": "CeilingPriceSchema",
+        "type": "object"
+      },
+      "ComponentSchema": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "ingredient_id": {
+            "title": "Ingredient Id",
+            "type": "integer"
+          },
+          "inn_name": {
+            "title": "Inn Name",
+            "type": "string"
+          },
+          "salt_form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salt Form"
+          },
+          "strength_key": {
+            "title": "Strength Key",
+            "type": "string"
+          },
+          "strength_text": {
+            "title": "Strength Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ingredient_id",
+          "inn_name",
+          "display_name",
+          "strength_text",
+          "strength_key"
+        ],
+        "title": "ComponentSchema",
+        "type": "object"
+      },
+      "FormulationDetailResponse": {
+        "properties": {
+          "active_ceiling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CeilingPriceSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cautions": {
+            "items": {
+              "$ref": "#/components/schemas/CautionSchema"
+            },
+            "title": "Cautions",
+            "type": "array"
+          },
+          "ceiling_history": {
+            "items": {
+              "$ref": "#/components/schemas/CeilingPriceSchema"
+            },
+            "title": "Ceiling History",
+            "type": "array"
+          },
+          "ceiling_notes": {
+            "items": {
+              "$ref": "#/components/schemas/CeilingNoteSchema"
+            },
+            "title": "Ceiling Notes",
+            "type": "array"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentSchema"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "display_title": {
+            "title": "Display Title",
+            "type": "string"
+          },
+          "dosage_form": {
+            "title": "Dosage Form",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_scheduled": {
+            "title": "Is Scheduled",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "nlem_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nlem Ref"
+          },
+          "release_type": {
+            "title": "Release Type",
+            "type": "string"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "separately_priced": {
+            "title": "Separately Priced",
+            "type": "boolean"
+          },
+          "suppress_cheaper_prompt": {
+            "title": "Suppress Cheaper Prompt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "display_title",
+          "dosage_form",
+          "release_type",
+          "route",
+          "is_scheduled",
+          "separately_priced",
+          "components",
+          "ceiling_history",
+          "ceiling_notes",
+          "cautions",
+          "suppress_cheaper_prompt",
+          "disclaimer"
+        ],
+        "title": "FormulationDetailResponse",
+        "type": "object"
+      },
+      "FormulationProductsResponse": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "formulation_id": {
+            "title": "Formulation Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSummarySchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "formulation_id",
+          "items",
+          "disclaimer"
+        ],
+        "title": "FormulationProductsResponse",
+        "type": "object"
+      },
+      "FreshnessResponse": {
+        "properties": {
+          "active_ceiling_prices": {
+            "title": "Active Ceiling Prices",
+            "type": "integer"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "pending_review_items": {
+            "title": "Pending Review Items",
+            "type": "integer"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/FreshnessSeriesSchema"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "total_formulations": {
+            "title": "Total Formulations",
+            "type": "integer"
+          },
+          "total_products": {
+            "title": "Total Products",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "series",
+          "total_formulations",
+          "active_ceiling_prices",
+          "total_products",
+          "pending_review_items"
+        ],
+        "title": "FreshnessResponse",
+        "type": "object"
+      },
+      "FreshnessSeriesSchema": {
+        "properties": {
+          "last_artifact_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Artifact Sha256"
+          },
+          "last_notification_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Notification Ref"
+          },
+          "last_promoted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Promoted At"
+          },
+          "last_run_at": {
+            "format": "date-time",
+            "title": "Last Run At",
+            "type": "string"
+          },
+          "last_run_status": {
+            "title": "Last Run Status",
+            "type": "string"
+          },
+          "licence_note": {
+            "title": "Licence Note",
+            "type": "string"
+          },
+          "rows_derived": {
+            "title": "Rows Derived",
+            "type": "integer"
+          },
+          "rows_in": {
+            "title": "Rows In",
+            "type": "integer"
+          },
+          "rows_out": {
+            "title": "Rows Out",
+            "type": "integer"
+          },
+          "rows_queued": {
+            "title": "Rows Queued",
+            "type": "integer"
+          },
+          "series": {
+            "title": "Series",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_slug": {
+            "title": "Source Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_slug",
+          "source_name",
+          "licence_note",
+          "series",
+          "last_run_status",
+          "last_run_at",
+          "rows_in",
+          "rows_out",
+          "rows_queued",
+          "rows_derived"
+        ],
+        "title": "FreshnessSeriesSchema",
+        "type": "object"
+      },
+      "Liveness": {
+        "properties": {
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "Liveness",
+        "type": "object"
+      },
+      "OfficialPriceSchema": {
+        "properties": {
+          "mrp_pack": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Mrp Pack",
+            "type": "string"
+          },
+          "mrp_unit": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Mrp Unit",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "source_ref": {
+            "title": "Source Ref",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          }
+        },
+        "required": [
+          "mrp_pack",
+          "mrp_unit",
+          "unit",
+          "valid_from",
+          "retrieved_at",
+          "source_ref"
+        ],
+        "title": "OfficialPriceSchema",
+        "type": "object"
+      },
+      "PackUnit": {
+        "enum": [
+          "tablet",
+          "capsule",
+          "vial",
+          "ampoule",
+          "sachet",
+          "suppository",
+          "pessary",
+          "lozenge",
+          "pastille",
+          "gum",
+          "tube",
+          "bottle",
+          "dose",
+          "ml",
+          "g"
+        ],
+        "title": "PackUnit",
+        "type": "string"
+      },
+      "ProblemDetailSchema": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details error response (`application/problem+json`).",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status"
+        ],
+        "title": "ProblemDetailSchema",
+        "type": "object"
+      },
+      "ProductAlternativesResponse": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "formulation": {
+            "$ref": "#/components/schemas/FormulationDetailResponse"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlternativeItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductSummarySchema"
+          }
+        },
+        "required": [
+          "product",
+          "formulation",
+          "items",
+          "disclaimer"
+        ],
+        "title": "ProductAlternativesResponse",
+        "type": "object"
+      },
+      "ProductDetailResponse": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "formulation": {
+            "$ref": "#/components/schemas/FormulationDetailResponse"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "price_history": {
+            "items": {
+              "$ref": "#/components/schemas/OfficialPriceSchema"
+            },
+            "title": "Price History",
+            "type": "array"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductSummarySchema"
+          }
+        },
+        "required": [
+          "product",
+          "formulation",
+          "price_history",
+          "disclaimer"
+        ],
+        "title": "ProductDetailResponse",
+        "type": "object"
+      },
+      "ProductSummarySchema": {
+        "properties": {
+          "active_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfficialPriceSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brand_name": {
+            "title": "Brand Name",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "formulation_id": {
+            "title": "Formulation Id",
+            "type": "integer"
+          },
+          "formulation_key": {
+            "title": "Formulation Key",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "mapping_source": {
+            "title": "Mapping Source",
+            "type": "string"
+          },
+          "pack_desc": {
+            "title": "Pack Desc",
+            "type": "string"
+          },
+          "pack_qty": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Pack Qty",
+            "type": "string"
+          },
+          "pack_unit": {
+            "title": "Pack Unit",
+            "type": "string"
+          },
+          "source_ref": {
+            "title": "Source Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "formulation_id",
+          "formulation_key",
+          "brand_name",
+          "channel",
+          "pack_qty",
+          "pack_unit",
+          "pack_desc",
+          "mapping_source",
+          "source_ref"
+        ],
+        "title": "ProductSummarySchema",
+        "type": "object"
+      },
+      "Readiness": {
+        "properties": {
+          "status": {
+            "const": "ready",
+            "default": "ready",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "Readiness",
+        "type": "object"
+      },
+      "SearchHitSchema": {
+        "properties": {
+          "ceiling_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceiling Unit"
+          },
+          "ceiling_unit_price_ex_gst": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceiling Unit Price Ex Gst"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
+          "formulation_id": {
+            "title": "Formulation Id",
+            "type": "integer"
+          },
+          "formulation_key": {
+            "title": "Formulation Key",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_scheduled": {
+            "title": "Is Scheduled",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "formulation",
+              "product"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mrp_unit": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mrp Unit"
+          },
+          "pack_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Unit"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          },
+          "subtitle": {
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "subtitle",
+          "formulation_id",
+          "formulation_key",
+          "is_scheduled",
+          "score"
+        ],
+        "title": "SearchHitSchema",
+        "type": "object"
+      },
+      "SearchResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHitSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "items"
+        ],
+        "title": "SearchResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "summary": "Neutral medicine-price information. Informational only; not medical advice.",
+    "title": "DawaCheck API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Liveness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness: the process is running",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "A required dependency is not available"
+          }
+        },
+        "summary": "Readiness: dependencies answer",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/analysis": {
+      "post": {
+        "operationId": "analyse_items_v1_analysis_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Stateless comparison of confirmed medicines and optional pack MRPs",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/v1/formulations/{formulation_id}": {
+      "get": {
+        "operationId": "get_formulation_v1_formulations__formulation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "formulation_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Formulation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormulationDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Formulation details, NPPA ceiling price and cautions",
+        "tags": [
+          "formulations"
+        ]
+      }
+    },
+    "/v1/formulations/{formulation_id}/products": {
+      "get": {
+        "operationId": "get_formulation_products_v1_formulations__formulation_id__products_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "formulation_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Formulation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque pagination cursor returned by a previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor returned by a previous page.",
+              "format": "dawacheck-cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormulationProductsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Verified products matching a formulation",
+        "tags": [
+          "formulations"
+        ]
+      }
+    },
+    "/v1/meta/freshness": {
+      "get": {
+        "operationId": "get_freshness_v1_meta_freshness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreshnessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Per-source last-updated timestamps, row counts and licences",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/v1/products/{product_id}": {
+      "get": {
+        "operationId": "get_product_v1_products__product_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Product Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Product details and official MRP history",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/v1/products/{product_id}/alternatives": {
+      "get": {
+        "operationId": "get_product_alternatives_v1_products__product_id__alternatives_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Product Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque pagination cursor returned by a previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor returned by a previous page.",
+              "format": "dawacheck-cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAlternativesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Tier A substitutes and Tier B related products",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/v1/search": {
+      "get": {
+        "operationId": "search_medicines_v1_search_get",
+        "parameters": [
+          {
+            "description": "Medicine name, salt or strength (typo-tolerant).",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Medicine name, salt or strength (typo-tolerant).",
+              "maxLength": 120,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque pagination cursor returned by a previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor returned by a previous page.",
+              "format": "dawacheck-cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Search medicines by ingredient, strength or brand name",
+        "tags": [
+          "search"
+        ]
+      }
+    }
+  }
+}

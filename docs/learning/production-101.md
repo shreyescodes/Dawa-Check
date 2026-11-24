@@ -208,3 +208,56 @@ Transaction boundaries are deliberately split (`src/dawacheck/ingest/promote.py`
 
 - A scheduled job that fails quietly in an Actions tab nobody checks is indistinguishable from no job at all. Opening an issue on failure turns a silent failure into an actionable alert.
 - In GitHub Actions, scheduled workflows on inactive repositories are automatically paused after 60 days of no commits; keep an eye on the workflow status once the project matures.
+
+---
+
+## HTTP caching: ETag, 304 and stale-while-revalidate (Phase 4)
+
+**What it is.** Headers on HTTP `GET` responses telling browsers and CDNs (such as Cloudflare) when they can reuse an earlier answer without hitting the database again.
+
+- **`ETag`**: a short fingerprint (hash) of the response bytes. On the next visit the client sends `If-None-Match: "<etag>"`; if nothing changed, the server replies `304 Not Modified` with an empty body.
+- **`Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=3600`**: browsers keep the answer for 1 minute, a shared CDN keeps it for 5 minutes, and for up to an hour after that the CDN may serve the slightly older answer instantly while refreshing in the background.
+- **`Cache-Control: no-store`**: the opposite — forbids *any* browser or CDN from saving the response. Used for `POST /v1/analysis`, which contains a patient's own medicines and pack MRPs.
+
+**Why it exists.** Medicine ceiling prices and official lists change weekly at most, while thousands of patients look up the same common drugs (Paracetamol, Metformin, Atorvastatin). Caching turns repeated lookups into zero-database edge hits and protects a small database from traffic spikes.
+
+**How we did it.** `src/dawacheck/api/caching.py` computes a SHA-256 ETag over the canonical JSON body for every public read route (`GET /v1/search`, `/formulations/*`, `/products/*`, `/meta/freshness`), answers `304` when `If-None-Match` matches, and forces `Cache-Control: no-store` on `POST /v1/analysis`.
+
+**How it fails.**
+
+- Putting `public` cache headers on a response that holds personal input leaks one user's data to another user through a shared CDN cache. Every route carrying user-specific input (`POST /v1/analysis`, and later OCR) must send `no-store`.
+- Forgetting to update `ETag` when response fields change serves stale data; computing it directly from the serialized bytes eliminates that class of bug.
+
+---
+
+## Rate limiting without storing IP addresses (Phase 4)
+
+**What it is.** Capping how many requests a single caller can send inside a sliding time window (for example, 120 requests per minute), and replying `429 Too Many Requests` with `Retry-After` and `RateLimit-*` headers when they exceed it.
+
+**Why it exists.** A runaway script or scraper can overload a small server and knock the site offline for real patients. At the same time, CLAUDE.md rule 5 forbids storing or logging raw client IP addresses because the site handles health queries.
+
+**How we did it.** `src/dawacheck/services/ports.py` defines a `RateLimiter` interface so production can swap in Redis without changing any endpoint, while dev and tests use `InMemoryRateLimiter` (`src/dawacheck/services/memory.py`). Before counting a request, `hash_client_key` computes a salted SHA-256 hash (`RATE_LIMIT_SALT`) of the caller's IP and stores only the hash in memory — the raw IP is discarded immediately and never written to logs or errors. `/healthz` and `/readyz` sit outside `/v1`, so health probes can never be rate-limited.
+
+**How it fails.**
+
+- An in-memory limiter is per-process: once the API scales past one container, each container counts separately unless backed by a shared store (Redis) behind the same `RateLimiter` interface.
+- Using a weak or unsalted hash of IPv4 addresses can be reversed in seconds (there are only ~4 billion IPv4s); salting with a secret `RATE_LIMIT_SALT` rotated periodically prevents precomputation.
+- Reading `X-Forwarded-For` blindly lets an attacker spoof any IP to bypass limits; in production behind a reverse proxy, only the proxy-appended address should be trusted (addressed further in Phase 8 hardening).
+
+---
+
+## OpenAPI contracts, Schemathesis fuzzing and generated clients (Phase 4)
+
+**What it is.** FastAPI automatically generates an OpenAPI 3.1 JSON specification describing every URL, query parameter, request body, response schema and error code. We commit a golden snapshot (`tests/golden/openapi.json`), fuzz every endpoint against it with Schemathesis, and generate TypeScript types (`apps/web/lib/api/schema.d.ts`) directly from it.
+
+**Why it exists.** Backends and frontends drift apart quietly: someone renames a JSON field in Python and the web app breaks at runtime in a patient's browser. Generating the TypeScript client from the exact snapshot enforced in CI turns contract drift into a compile-time error.
+
+**How we did it.**
+
+- `tests/unit/test_openapi_and_contracts.py` fails if live OpenAPI output differs from `tests/golden/openapi.json`, so every API change shows up explicitly in code review.
+- The same test runs Schemathesis property-based fuzzing over every endpoint in-process, verifying zero 5xx errors, valid `application/problem+json` error payloads, and response-schema conformance. In Phase 4 this immediately caught a real contract gap: malformed JSON bytes to `POST /v1/analysis` returned HTTP `400 Bad Request` before `400` was declared in `PROBLEM_RESPONSES`.
+- `make api-client` exports the snapshot and runs `openapi-typescript` to regenerate `apps/web/lib/api/schema.d.ts`, consumed by `apps/web/lib/api/client.ts` and type-checked on every `make web-check`.
+
+**How it fails.**
+
+- Regenerating the TypeScript file only on a developer's laptop and forgetting to commit it causes CI's web typecheck to diverge from the API. Keeping both `tests/golden/openapi.json` and `lib/api/schema.d.ts` updated via one command (`make api-client`) and verified in CI prevents drift.

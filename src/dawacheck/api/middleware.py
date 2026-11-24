@@ -44,7 +44,12 @@ class RequestContextMiddleware:
             nonlocal status
             if message["type"] == "http.response.start":
                 status = message["status"]
-                MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
+                headers = MutableHeaders(scope=message)
+                headers[REQUEST_ID_HEADER] = request_id
+                extra_headers = scope.get("state", {}).get("rate_limit_headers")
+                if isinstance(extra_headers, dict):
+                    for key, value in extra_headers.items():
+                        headers.setdefault(key, value)
             await send(message)
 
         started = time.perf_counter()

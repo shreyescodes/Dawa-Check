@@ -16,6 +16,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from dawacheck.api.rate_limit import RateLimitExceededError, rate_limit_headers
+from dawacheck.services.analysis import AnalysisItemNotFoundError, AnalysisValidationError
+from dawacheck.services.cursor import InvalidCursorError
+
 PROBLEM_JSON = "application/problem+json"
 REQUEST_ID_HEADER = "X-Request-ID"
 
@@ -66,6 +70,30 @@ async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
     return problem(request, 422, extra={"errors": errors})
 
 
+async def _rate_limited(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, RateLimitExceededError)  # noqa: S101
+    return problem(
+        request,
+        429,
+        detail="Too many requests. Please wait before trying again.",
+        headers=rate_limit_headers(exc.decision),
+    )
+
+
+async def _invalid_cursor(request: Request, exc: Exception) -> JSONResponse:
+    return problem(request, 422, detail="Invalid pagination cursor.")
+
+
+async def _analysis_validation(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, AnalysisValidationError)  # noqa: S101
+    return problem(request, 422, detail=str(exc))
+
+
+async def _analysis_not_found(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, AnalysisItemNotFoundError)  # noqa: S101
+    return problem(request, 404, detail=str(exc))
+
+
 async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
     # Already logged with its request ID by RequestContextMiddleware.
     return problem(request, 500)
@@ -74,4 +102,8 @@ async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_exception)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(RateLimitExceededError, _rate_limited)
+    app.add_exception_handler(InvalidCursorError, _invalid_cursor)
+    app.add_exception_handler(AnalysisValidationError, _analysis_validation)
+    app.add_exception_handler(AnalysisItemNotFoundError, _analysis_not_found)
     app.add_exception_handler(Exception, _unhandled)
