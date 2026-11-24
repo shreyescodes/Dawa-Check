@@ -157,6 +157,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/stores/by-pincode/{pin}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find Jan Aushadhi Kendras in and around an Indian 6-digit pincode */
+        get: operations["stores_by_pincode_v1_stores_by_pincode__pin__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stores/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find nearby Jan Aushadhi Kendras by GPS coordinates (not stored; truncated in logs) */
+        get: operations["stores_nearby_v1_stores_nearby_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stores/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Jan Aushadhi Kendras by city, district, state, pincode or store name */
+        get: operations["search_stores_v1_stores_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -427,8 +478,18 @@ export interface components {
             series: components["schemas"]["FreshnessSeriesSchema"][];
             /** Total Formulations */
             total_formulations: number;
+            /**
+             * Total Pincodes
+             * @default 0
+             */
+            total_pincodes: number;
             /** Total Products */
             total_products: number;
+            /**
+             * Total Stores
+             * @default 0
+             */
+            total_stores: number;
         };
         /** FreshnessSeriesSchema */
         FreshnessSeriesSchema: {
@@ -505,6 +566,39 @@ export interface components {
          * @enum {string}
          */
         PackUnit: "tablet" | "capsule" | "vial" | "ampoule" | "sachet" | "suppository" | "pessary" | "lozenge" | "pastille" | "gum" | "tube" | "bottle" | "dose" | "ml" | "g";
+        /** PincodeStoresResponse */
+        PincodeStoresResponse: {
+            /** Centroid Lat */
+            centroid_lat?: string | null;
+            /** Centroid Lng */
+            centroid_lng?: string | null;
+            /** City */
+            city?: string | null;
+            /** Disclaimer */
+            disclaimer: string;
+            /** District */
+            district?: string | null;
+            /** Hours Note */
+            hours_note: string;
+            /** Items */
+            items: components["schemas"]["StoreItemSchema"][];
+            /**
+             * Methodology Url
+             * @default /methodology
+             */
+            methodology_url: string;
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Pincode */
+            pincode: string;
+            /**
+             * Radius Km
+             * @example 8.1100
+             */
+            radius_km: string;
+            /** State */
+            state?: string | null;
+        };
         /**
          * ProblemDetailSchema
          * @description RFC 9457 Problem Details error response (`application/problem+json`).
@@ -630,6 +724,95 @@ export interface components {
         SearchResponse: {
             /** Items */
             items: components["schemas"]["SearchHitSchema"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Query */
+            query: string;
+        };
+        /** StoreItemSchema */
+        StoreItemSchema: {
+            /** Address */
+            address: string;
+            /** City */
+            city?: string | null;
+            /** Directions Url */
+            directions_url?: string | null;
+            /** Distance Km */
+            distance_km?: string | null;
+            /** District */
+            district: string;
+            /**
+             * Exact Pincode Match
+             * @default false
+             */
+            exact_pincode_match: boolean;
+            /**
+             * Geocode Confidence
+             * @example 8.1100
+             */
+            geocode_confidence: string;
+            /** Geocode Source */
+            geocode_source: string;
+            /** Hours Note */
+            hours_note: string;
+            /** Id */
+            id: number;
+            /** Kendra Code */
+            kendra_code: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Lat */
+            lat?: string | null;
+            /** Lng */
+            lng?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /** Pincode */
+            pincode: string;
+            /** Source Ref */
+            source_ref: string;
+            /** State */
+            state: string;
+        };
+        /** StoresNearbyResponse */
+        StoresNearbyResponse: {
+            /** Disclaimer */
+            disclaimer: string;
+            /** Hours Note */
+            hours_note: string;
+            /** Items */
+            items: components["schemas"]["StoreItemSchema"][];
+            /**
+             * Methodology Url
+             * @default /methodology
+             */
+            methodology_url: string;
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Radius Km
+             * @example 8.1100
+             */
+            radius_km: string;
+        };
+        /** StoresSearchResponse */
+        StoresSearchResponse: {
+            /** Disclaimer */
+            disclaimer: string;
+            /** Hours Note */
+            hours_note: string;
+            /** Items */
+            items: components["schemas"]["StoreItemSchema"][];
+            /**
+             * Methodology Url
+             * @default /methodology
+             */
+            methodology_url: string;
             /** Next Cursor */
             next_cursor?: string | null;
             /** Query */
@@ -1093,6 +1276,211 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    stores_by_pincode_v1_stores_by_pincode__pin__get: {
+        parameters: {
+            query?: {
+                /** @description Additional radius around the pincode centroid in km (0.5..50.0). */
+                radius_km?: number;
+                limit?: number;
+                /** @description Opaque pagination cursor returned by a previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description 6-digit Indian postal pincode. */
+                pin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PincodeStoresResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    stores_nearby_v1_stores_nearby_get: {
+        parameters: {
+            query: {
+                /** @description Latitude in decimal degrees within India's bounding box (6.5..37.5). */
+                lat: number;
+                /** @description Longitude in decimal degrees within India's bounding box (68.0..97.5). */
+                lng: number;
+                /** @description Bounded search radius in kilometres (0.5..50.0). */
+                radius_km?: number;
+                limit?: number;
+                /** @description Opaque pagination cursor returned by a previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoresNearbyResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    search_stores_v1_stores_search_get: {
+        parameters: {
+            query: {
+                /** @description City, district, state, pincode or store name. */
+                q: string;
+                limit?: number;
+                /** @description Opaque pagination cursor returned by a previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoresSearchResponse"];
                 };
             };
             /** @description Bad Request */

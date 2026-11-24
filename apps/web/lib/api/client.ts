@@ -21,8 +21,19 @@ export type AnalysisRequest = components["schemas"]["AnalysisRequest"];
 export type AnalysisItemRequest = components["schemas"]["AnalysisItemRequest"];
 export type AnalysisResponse = components["schemas"]["AnalysisResponse"];
 export type FreshnessResponse = components["schemas"]["FreshnessResponse"];
+export type StoreItem = components["schemas"]["StoreItemSchema"];
+export type StoresNearbyResponse = components["schemas"]["StoresNearbyResponse"];
+export type PincodeStoresResponse = components["schemas"]["PincodeStoresResponse"];
+export type StoresSearchResponse = components["schemas"]["StoresSearchResponse"];
 
 export type SearchQuery = paths["/v1/search"]["get"]["parameters"]["query"];
+export type NearbyStoresQuery = paths["/v1/stores/nearby"]["get"]["parameters"]["query"];
+export type PincodeStoresQuery = {
+  radius_km?: number;
+  limit?: number;
+  cursor?: string | null;
+};
+export type StoreSearchQuery = paths["/v1/stores/search"]["get"]["parameters"]["query"];
 export type PaginationQuery = {
   limit?: number;
   cursor?: string | null;
@@ -164,6 +175,54 @@ export function createApiClient(options: ApiClientOptions = {}) {
     getFreshness(init?: RequestInit): Promise<FreshnessResponse> {
       return requestJson<FreshnessResponse>(
         `${base}/v1/meta/freshness`,
+        { method: "GET", ...init },
+        fetchImpl,
+      );
+    },
+
+    findNearbyStores(
+      query: NearbyStoresQuery,
+      init?: RequestInit,
+    ): Promise<StoresNearbyResponse> {
+      const qs = buildQuery({
+        lat: query.lat,
+        lng: query.lng,
+        radius_km: query.radius_km,
+        limit: query.limit,
+        cursor: query.cursor,
+      });
+      return requestJson<StoresNearbyResponse>(
+        `${base}/v1/stores/nearby${qs}`,
+        { method: "GET", ...init },
+        fetchImpl,
+      );
+    },
+
+    findStoresByPincode(
+      pin: string,
+      query: PincodeStoresQuery = {},
+      init?: RequestInit,
+    ): Promise<PincodeStoresResponse> {
+      const qs = buildQuery({
+        radius_km: query.radius_km,
+        limit: query.limit,
+        cursor: query.cursor,
+      });
+      return requestJson<PincodeStoresResponse>(
+        `${base}/v1/stores/by-pincode/${encodeURIComponent(pin)}${qs}`,
+        { method: "GET", ...init },
+        fetchImpl,
+      );
+    },
+
+    searchStores(query: StoreSearchQuery, init?: RequestInit): Promise<StoresSearchResponse> {
+      const qs = buildQuery({
+        q: query.q,
+        limit: query.limit,
+        cursor: query.cursor,
+      });
+      return requestJson<StoresSearchResponse>(
+        `${base}/v1/stores/search${qs}`,
         { method: "GET", ...init },
         fetchImpl,
       );
