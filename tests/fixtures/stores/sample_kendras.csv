@@ -1,0 +1,7 @@
+kendra_code,name,address,city,district,state,pincode,phone,lat,lng,source_ref
+PMBJK-TEST-001,Test Kendra MG Road,14 Mahatma Gandhi Road,Bengaluru,Bengaluru Urban,Karnataka,560001,+91-80-00000001,12.975600,77.606600,Synthetic test fixture (Phase 5)
+PMBJK-TEST-002,Test Kendra Koramangala,80 Feet Road Koramangala 4th Block,Bengaluru,Bengaluru Urban,Karnataka,560034,+91-80-00000002,12.935200,77.624500,Synthetic test fixture (Phase 5)
+PMBJK-TEST-003,Test Kendra Indiranagar,100 Feet Road Indiranagar,Bengaluru,Bengaluru Urban,Karnataka,560038,+91-80-00000003,,,Synthetic test fixture (Phase 5)
+PMBJK-TEST-004,Test Kendra Connaught Place,Block B Inner Circle,New Delhi,New Delhi,Delhi,110001,+91-11-00000004,28.632800,77.219700,Synthetic test fixture (Phase 5)
+PMBJK-TEST-005,Test Kendra Safdarjung,Near Safdarjung Hospital Ring Road,New Delhi,South Delhi,Delhi,110029,+91-11-00000005,,,Synthetic test fixture (Phase 5)
+PMBJK-TEST-006,Test Kendra Fort,Horniman Circle Fort,Mumbai,Mumbai City,Maharashtra,400001,+91-22-00000006,18.932200,72.834700,Synthetic test fixture (Phase 5)

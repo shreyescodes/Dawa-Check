@@ -20,14 +20,19 @@ from dawacheck.api.v1.schemas import (
     FreshnessResponse,
     FreshnessSeriesSchema,
     OfficialPriceSchema,
+    PincodeStoresResponse,
     ProductAlternativesResponse,
     ProductDetailResponse,
     ProductSummarySchema,
     SearchHitSchema,
     SearchResponse,
+    StoreItemSchema,
+    StoresNearbyResponse,
+    StoresSearchResponse,
     fmt_decimal,
     fmt_decimal_opt,
 )
+from dawacheck.domain.geo import HOURS_UNKNOWN_NOTE, maps_directions_url
 from dawacheck.domain.matching import Relation
 from dawacheck.services.analysis import DISCLAIMER_EN, AnalysisResultDTO
 from dawacheck.services.catalog import (
@@ -43,6 +48,7 @@ from dawacheck.services.catalog import (
     ProductSummaryDTO,
 )
 from dawacheck.services.ports import SearchPage
+from dawacheck.services.stores import PincodeStoresDTO, StoreDTO, StoresPageDTO
 
 _FOUR_PLACES = Decimal("0.0001")
 
@@ -287,4 +293,90 @@ def map_freshness(dto: FreshnessDTO) -> FreshnessResponse:
         active_ceiling_prices=dto.active_ceiling_prices,
         total_products=dto.total_products,
         pending_review_items=dto.pending_review_items,
+        total_stores=dto.total_stores,
+        total_pincodes=dto.total_pincodes,
+    )
+
+
+_SIX_PLACES = Decimal("0.000001")
+_THREE_PLACES = Decimal("0.001")
+_TWO_PLACES = Decimal("0.01")
+
+
+def _quant_coord(value: Decimal | None) -> str | None:
+    if value is None:
+        return None
+    return fmt_decimal(value.quantize(_SIX_PLACES, rounding=ROUND_HALF_UP))
+
+
+def _quant2(value: Decimal | None) -> str | None:
+    if value is None:
+        return None
+    return fmt_decimal(value.quantize(_TWO_PLACES, rounding=ROUND_HALF_UP))
+
+
+def map_store_item(dto: StoreDTO) -> StoreItemSchema:
+    directions = (
+        maps_directions_url(dto.lat, dto.lng)
+        if dto.lat is not None and dto.lng is not None
+        else None
+    )
+    return StoreItemSchema(
+        id=dto.id,
+        kendra_code=dto.kendra_code,
+        name=dto.name,
+        address=dto.address,
+        city=dto.city,
+        district=dto.district,
+        state=dto.state,
+        pincode=dto.pincode,
+        phone=dto.phone,
+        lat=_quant_coord(dto.lat),
+        lng=_quant_coord(dto.lng),
+        geocode_confidence=fmt_decimal(
+            dto.geocode_confidence.quantize(_THREE_PLACES, rounding=ROUND_HALF_UP)
+        ),
+        geocode_source=dto.geocode_source,
+        distance_km=_quant2(dto.distance_km),
+        exact_pincode_match=dto.exact_pincode_match,
+        hours_note=HOURS_UNKNOWN_NOTE,
+        directions_url=directions,
+        last_seen_at=dto.last_seen_at,
+        source_ref=dto.source_ref,
+    )
+
+
+def map_stores_nearby(radius_km: Decimal, page: StoresPageDTO) -> StoresNearbyResponse:
+    return StoresNearbyResponse(
+        radius_km=fmt_decimal(radius_km.quantize(_TWO_PLACES, rounding=ROUND_HALF_UP)),
+        items=[map_store_item(item) for item in page.items],
+        next_cursor=page.next_cursor,
+        hours_note=HOURS_UNKNOWN_NOTE,
+        disclaimer=DISCLAIMER_EN,
+    )
+
+
+def map_pincode_stores(radius_km: Decimal, dto: PincodeStoresDTO) -> PincodeStoresResponse:
+    return PincodeStoresResponse(
+        pincode=dto.pincode,
+        city=dto.city,
+        district=dto.district,
+        state=dto.state,
+        centroid_lat=_quant_coord(dto.centroid_lat),
+        centroid_lng=_quant_coord(dto.centroid_lng),
+        radius_km=fmt_decimal(radius_km.quantize(_TWO_PLACES, rounding=ROUND_HALF_UP)),
+        items=[map_store_item(item) for item in dto.items],
+        next_cursor=dto.next_cursor,
+        hours_note=HOURS_UNKNOWN_NOTE,
+        disclaimer=DISCLAIMER_EN,
+    )
+
+
+def map_stores_search(query: str, page: StoresPageDTO) -> StoresSearchResponse:
+    return StoresSearchResponse(
+        query=query,
+        items=[map_store_item(item) for item in page.items],
+        next_cursor=page.next_cursor,
+        hours_note=HOURS_UNKNOWN_NOTE,
+        disclaimer=DISCLAIMER_EN,
     )

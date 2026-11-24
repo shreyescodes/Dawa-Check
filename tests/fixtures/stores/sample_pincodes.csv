@@ -1,0 +1,8 @@
+pincode,lat,lng,city,district,state,source_ref
+560001,12.971599,77.594563,Bengaluru,Bengaluru Urban,Karnataka,Synthetic test fixture (Phase 5)
+560034,12.935193,77.624481,Bengaluru,Bengaluru Urban,Karnataka,Synthetic test fixture (Phase 5)
+560038,12.978369,77.640836,Bengaluru,Bengaluru Urban,Karnataka,Synthetic test fixture (Phase 5)
+110001,28.631451,77.216667,New Delhi,New Delhi,Delhi,Synthetic test fixture (Phase 5)
+110029,28.567177,77.210045,New Delhi,South Delhi,Delhi,Synthetic test fixture (Phase 5)
+400001,18.932245,72.834740,Mumbai,Mumbai City,Maharashtra,Synthetic test fixture (Phase 5)
+600004,13.033900,80.269600,Chennai,Chennai,Tamil Nadu,Synthetic test fixture (Phase 5)
