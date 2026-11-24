@@ -1,6 +1,6 @@
 # Build plan
 
-Last updated 2026-11-24, at the end of Phase 5 (engineering stack verified on fixtures; live PMBI/data.gov.in data awaits G1/G4). This file is the status board: update it at the end of every phase.
+Last updated 2026-11-24, at the end of Phase 6 (OCR pipeline, image hardening, DB grounding, abuse/cost controls, `/v1/prescriptions/parse`, synthetic eval harness and fixture baseline verified; live Anthropic eval and ADR-004 acceptance await Gate G3 `ANTHROPIC_API_KEY`). This file is the status board: update it at the end of every phase.
 
 ## Decision: conditional go (approved by the owner, 2026-11-12)
 
@@ -23,7 +23,7 @@ A gate is something outside the code that must be true before a phase can finish
 | **G5** Pharmacist or doctor review of the Tier A rules and the caution list | Launch | Human | No "cheaper option" call to action; information only |
 | ~~**G6** Developer tooling installed~~ | — | — | **Closed 2026-11-12:** uv 0.13.7, Python 3.12.16, pnpm 12.18.0 and Node 26.13.1 installed in the home folder with the owner's approval; `gh` was already present |
 | ~~**G7** Owner's decision on the proposed SPEC edits~~ | — | — | **Closed 2026-11-12:** all nine edits approved and applied to `docs/SPEC.md` |
-| **G8** Owner's decision on the OCR corrections to SPEC §5 (`docs/phase-0/ocr-feasibility.md` §2) | Phase 6 | Human | Phase 6 cannot implement the extractor as the spec is written |
+| ~~**G8** Owner's decision on the OCR corrections to SPEC §5 (`docs/phase-0/ocr-feasibility.md` §2)~~ | — | — | **Closed 2026-11-24:** all seven verified Anthropic API & privacy edits approved and applied to `docs/SPEC.md` §5 |
 
 ## What changes from the original plan
 
@@ -45,7 +45,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started · ⛔ blocked by a gate
 | **3 Pipeline** | Trustworthy data | Bronze, silver and gold for NPPA notifications (ADR-015); quality gates with a test proving a corrupted file changes nothing; SCD2 ceiling prices; review queue; curation-CSV loader with validation; freshness data; scheduled workflow; a full raw-to-gold run in CI. Jan Aushadhi ingest and the open-data release follow G1 | G1, G2 | 🟡 NPPA half built and verified on `phase-3-pipeline`: 399 tests, 738 active ceilings across all 3 March 2026 notifications (911 rows in, 179 queued, 6 ratio-derived), ADR-007 and ADR-015 accepted. Report: `docs/phase-3-report.md`. Jan Aushadhi ingest and open-data release await G1 |
 | **4 API** | Public read API | Search with golden relevance tests; benchmark on a 10× synthetic corpus and ADR-002 accepted or replaced; formulations, products, alternatives, analysis and meta endpoints; problem+json; ETag and Cache-Control; rate-limiter interface; OpenAPI snapshot test; schemathesis green; generated TypeScript client compiles | G2 for brand search | ✅ Built and verified on `phase-4-api`: 7 `/v1` endpoints, 26/26 golden search queries, 10× benchmark p95 40.57 ms at 50 rps (ADR-002 accepted), Schemathesis + OpenAPI snapshot green, typed web client compiles. Report: `docs/phase-4-report.md`. Live brand/Jan Aushadhi rows still await G1/G2 |
 | **5 Stores** | Kendra locator | Store and pincode ingest; offline geocoding with confidence (ADR-013); geo queries correct on fixtures; bounding-box gate; a test that coordinates are never stored and are truncated in logs | G1, G4 | 🟡 Engineering stack built and verified on `phase-5-stores`: Alembic `0004` (`store`, `pincode`, `cube` + `earthdistance` GiST), CSV ingest + geo gates, offline `Geocoder` (ADR-013 accepted), `/v1/stores/{nearby,by-pincode,search}`, coordinate privacy tests, OpenAPI/Schemathesis + TS client green. Report: `docs/phase-5-report.md`. Live PMBI Kendra and `data.gov.in` pincode loads still await G1 and G4 |
-| **6 OCR** | Prescription scan | `VisionExtractor` and the Anthropic implementation; image hardening; JSON-schema extraction; grounding with abstention thresholds; Turnstile, per-client limits, daily budget and kill-switch, each with a test; synthetic generator and eval harness; results table in `docs/eval/`; ADR-004 accepted | G3 | ⛔ |
+| **6 OCR** | Prescription scan | `VisionExtractor` and the Anthropic implementation; image hardening; JSON-schema extraction; grounding with abstention thresholds; Turnstile, per-client limits, daily budget and kill-switch, each with a test; synthetic generator and eval harness; results table in `docs/eval/`; ADR-004 accepted | G3 (G8 closed) | 🟡 Engineering stack & fixture eval built and verified on `phase-6-ocr`: `AnthropicVisionExtractor` (`output_config.format`), in-memory Pillow EXIF/bomb hardening, deterministic DB grounding (`tau=0.72`/`delta=0.12`), Turnstile + 5/hr & 20/day hashed-IP limits + UTC daily USD cap + kill-switch, `POST /v1/prescriptions/parse` + OpenAPI/Schemathesis + TS client, 16-case synthetic eval harness (`make eval` green, `docs/eval/baseline-fixture.md`). Report: `docs/phase-6-report.md`. Live Sonnet/Haiku benchmark and ADR-004 acceptance await G3 (`ANTHROPIC_API_KEY`) |
 | **7 Web** | The product | Every page and flow in SPEC §10; English and Hindi; PWA shell; Playwright end-to-end green; axe and Lighthouse budgets met; Tier B never presented as a substitute | G1 for Jan Aushadhi screens | ⬜ |
 | **8 Hardening** | Ready for strangers | Threat model with abuse tests; headers and CSP; log-scrubbing tests; scans clean; k6 thresholds met; restore drill done; runbook; draft privacy, terms and disclaimer | — | ⬜ |
 | **9 Deploy** | Production | Staging then production; latency measured from India; alerts tested; rollback under 5 minutes demonstrated; ADR-003 accepted | Vendor accounts | ⬜ |
@@ -77,6 +77,5 @@ Each document lists its own. The ones that could change a decision:
 | NRCeS licence | data-sources | Brand coverage (ADR-014) |
 | Whether a GODL-licensed copy of Jan Aushadhi data exists on data.gov.in | data-sources S3–S5 | G1 |
 | Any Chapter 30 GST rate above 12% before Sep 2025 | data-sources S7 | R1 for old price lists |
-| Sampling, tool-choice and thinking controls on the chosen model | ocr-feasibility | Extractor design |
 | Cloudflare Free plan limits; Singapore latency from India | hosting-cost-model | ADR-003 |
 | 13th DPCO amendment (30.06.2026) | data-sources S6 | R1, R2 |
