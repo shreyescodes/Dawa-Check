@@ -107,3 +107,21 @@ It is strictly stateless (`src/dawacheck/services/analysis.py` + `src/dawacheck/
 ### 5. "Why serialize every rupee amount as a JSON string instead of a JSON number?"
 
 Because JavaScript `number` is IEEE-754 double-precision float, and a price read from PostgreSQL `NUMERIC(12, 4)` through Python `Decimal` loses exactness the moment JSON decodes it into a float in the browser (`0.1 + 0.2 !== 0.3`). Every monetary field in `src/dawacheck/api/v1/schemas.py` uses `MoneyStr` (`pattern=r"^-?\d+(?:\.\d{1,4})?$"`, e.g. `"8.1100"` or display `"126.00"`), so `openapi-typescript` generates `string` types in `apps/web/lib/api/schema.d.ts` and neither side ever introduces float rounding error.
+
+## Phase 5 — Stores (Kendra locator)
+
+### 1. "Why did you choose PostgreSQL `earthdistance` over PostGIS, and when would you switch?"
+
+Because our v1 query is strictly point-radius nearest-neighbour search over ~10,000–15,000 stores, and official `postgis/postgis` Docker images still build primarily for `amd64` (requiring Rosetta emulation or third-party images on Apple Silicon), whereas official `postgres:16` includes `cube` + `earthdistance` natively on both ARM64 and AMD64 with zero extra Python/C dependencies (`docs/adr/013-geocoder-and-geo-queries.md`). A GiST index on `ll_to_earth(lat, lng)` accelerates `earth_box(...)` bounding-box pruning (`EXPLAIN ANALYZE` verified in `tests/integration/test_stores_and_geo.py`), and spherical error vs WGS84 is under 30 m at 10 km. If v2 ever needs polygon queries (district/ward containment), an additive PostGIS `geography(Point, 4326)` column drops in without changing `/v1/stores/*`.
+
+### 2. "Why prohibit calling Nominatim at request time — or even in batch against the public server?"
+
+Two reasons: reliability/privacy and policy. Geocoding at request time adds third-party latency, a failure mode and a per-request cost to user searches, and OSMF's Nominatim Usage Policy explicitly forbids bulk automated geocoding against `nominatim.openstreetmap.org`. Our `Geocoder` protocol (`src/dawacheck/ingest/stores/geocode.py`) runs strictly offline via `dawacheck stores geocode`: stores default to zero-network `PincodeCentroidGeocoder` (`confidence=0.500`), `HttpNominatimGeocoder` hard-blocks `nominatim.openstreetmap.org` (`BlockedGeocoderHostError`) so only self-hosted or licensed endpoints can run batch refinement, and every result must pass both India's bounding box and a 150 km pincode-centroid drift check before touching gold.
+
+### 3. "How do you prove user GPS coordinates are never stored and never leaked in logs?"
+
+Three tested controls (`tests/unit/test_api_stores.py`, `tests/integration/test_stores_and_geo.py`). First, `GET /v1/stores/nearby` sends `Cache-Control: no-store` so CDNs never cache coordinate query strings. Second, the integration test attaches a SQLAlchemy `before_cursor_execute` listener and asserts zero `INSERT`/`UPDATE`/`DELETE` SQL statements execute during `/nearby` requests. Third, `RequestContextMiddleware` logs only the route template (`/stores/nearby`), `problem+json` validation errors drop Pydantic's `input`/`ctx` fields, and `PostgresStoreService.find_nearby` passes coordinates through `truncate_coords_for_log` (`ROUND_DOWN` to 2 decimal places, ~1.1 km grid) — tested with both Hypothesis property tests and exact log assertions proving `"12.971599"` never appears while `"12.97"` does.
+
+### 4. "How do you keep dirty coordinates in government CSVs from breaking the locator?"
+
+With defence in depth at parse, gate, database and geocode time. `parse_kendras_csv` and `parse_pincodes_csv` validate every row against India's bounding box (`6.5°–37.5° N`, `68.0°–97.5° E`) and the Indian 6-digit pincode regex (`^[1-9][0-9]{5}$`), routing `(0, 0)` placeholders, swapped `(lng, lat)` or missing fields to `match_review_queue`. Quality gates abort the entire promotion if valid rows drop below 80% or jump by >10%, PostgreSQL `CHECK` constraints reject any out-of-India insert at the table level, and offline geocoding rejects any result >150 km from the store's own pincode centroid.

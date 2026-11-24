@@ -11,8 +11,10 @@ from fastapi.testclient import TestClient
 
 from dawacheck.api.app import create_app
 from dawacheck.core.config import Settings
+from dawacheck.core.logging import get_logger
 from dawacheck.domain.forms import DosageForm, ReleaseType, Route
 from dawacheck.domain.formulation import Component, Formulation
+from dawacheck.domain.geo import GeocodeSource, truncate_coords_for_log
 from dawacheck.domain.gst import GstRate, GstTable
 from dawacheck.domain.matching import Difference, Relation
 from dawacheck.domain.quantity import Strength, Unit
@@ -34,6 +36,12 @@ from dawacheck.services.catalog import (
 )
 from dawacheck.services.cursor import decode_cursor, encode_cursor
 from dawacheck.services.ports import RateLimiter, SearchHit, SearchPage
+from dawacheck.services.stores import (
+    PincodeStoresDTO,
+    StoreDTO,
+    StoreServiceProtocol,
+    StoresPageDTO,
+)
 
 
 class ReadyCheck:
@@ -334,7 +342,123 @@ class FakeCatalog:
             active_ceiling_prices=2,
             total_products=2,
             pending_review_items=102,
+            total_stores=2,
+            total_pincodes=2,
         )
+
+
+class FakeStoreService:
+    def __init__(self) -> None:
+        now = datetime(2026, 11, 24, 0, 0, tzinfo=UTC)
+        self._stores: tuple[StoreDTO, ...] = (
+            StoreDTO(
+                id=1,
+                kendra_code="PMBJK-TEST-001",
+                name="Test Kendra MG Road",
+                address="14 Mahatma Gandhi Road",
+                city="Bengaluru",
+                district="Bengaluru Urban",
+                state="Karnataka",
+                pincode="560001",
+                phone="+91-80-00000001",
+                lat=Decimal("12.975600"),
+                lng=Decimal("77.606600"),
+                geocode_confidence=Decimal("1.000"),
+                geocode_source=GeocodeSource.SOURCE_PROVIDED.value,
+                last_seen_at=now,
+                source_ref="Unit test fixture",
+                distance_km=Decimal("1.38"),
+                exact_pincode_match=True,
+            ),
+            StoreDTO(
+                id=2,
+                kendra_code="PMBJK-TEST-002",
+                name="Test Kendra Koramangala",
+                address="80 Feet Road Koramangala",
+                city="Bengaluru",
+                district="Bengaluru Urban",
+                state="Karnataka",
+                pincode="560034",
+                phone="+91-80-00000002",
+                lat=Decimal("12.935200"),
+                lng=Decimal("77.624500"),
+                geocode_confidence=Decimal("0.500"),
+                geocode_source=GeocodeSource.PINCODE_CENTROID.value,
+                last_seen_at=now,
+                source_ref="Unit test fixture",
+                distance_km=Decimal("5.19"),
+                exact_pincode_match=False,
+            ),
+        )
+
+    async def find_nearby(
+        self,
+        *,
+        lat: Decimal,
+        lng: Decimal,
+        radius_km: Decimal,
+        limit: int = 20,
+        cursor: str | None = None,
+    ) -> StoresPageDTO:
+        offset = decode_cursor(cursor)
+        matched = [
+            s for s in self._stores if s.distance_km is not None and s.distance_km <= radius_km
+        ]
+        page = matched[offset : offset + limit]
+        next_cur = encode_cursor(offset + limit) if offset + limit < len(matched) else None
+        lat_approx, lng_approx = truncate_coords_for_log(lat, lng)
+        get_logger("dawacheck.services.stores").info(
+            "stores.nearby_query",
+            lat_approx=lat_approx,
+            lng_approx=lng_approx,
+            radius_km=format(radius_km, "f"),
+            results=len(page),
+        )
+        return StoresPageDTO(items=tuple(page), next_cursor=next_cur)
+
+    async def find_by_pincode(
+        self,
+        pincode: str,
+        *,
+        radius_km: Decimal,
+        limit: int = 20,
+        cursor: str | None = None,
+    ) -> PincodeStoresDTO | None:
+        offset = decode_cursor(cursor)
+        if pincode != "560001":
+            return None
+        matched = [
+            s for s in self._stores if s.distance_km is not None and s.distance_km <= radius_km
+        ]
+        page = matched[offset : offset + limit]
+        next_cur = encode_cursor(offset + limit) if offset + limit < len(matched) else None
+        return PincodeStoresDTO(
+            pincode="560001",
+            city="Bengaluru",
+            district="Bengaluru Urban",
+            state="Karnataka",
+            centroid_lat=Decimal("12.971599"),
+            centroid_lng=Decimal("77.594563"),
+            items=tuple(page),
+            next_cursor=next_cur,
+        )
+
+    async def search_stores(
+        self, query: str, *, limit: int = 20, cursor: str | None = None
+    ) -> StoresPageDTO:
+        offset = decode_cursor(cursor)
+        q = query.casefold().strip()
+        matched = [
+            s
+            for s in self._stores
+            if q in s.name.casefold()
+            or q in (s.city or "").casefold()
+            or q in s.district.casefold()
+            or q in s.pincode
+        ]
+        page = matched[offset : offset + limit]
+        next_cur = encode_cursor(offset + limit) if offset + limit < len(matched) else None
+        return StoresPageDTO(items=tuple(page), next_cursor=next_cur)
 
 
 probe_router = APIRouter()
@@ -357,6 +481,7 @@ def make_client(
     with_probe_routes: bool = False,
     search_provider: FakeSearchProvider | None = None,
     catalog: FakeCatalog | None = None,
+    store_service: StoreServiceProtocol | None = None,
     rate_limiter: RateLimiter | None = None,
     today: date = date(2026, 11, 23),
 ) -> TestClient:
@@ -367,6 +492,7 @@ def make_client(
         search_provider=search_provider or FakeSearchProvider(),
         catalog=fake_catalog,
         analysis_service=AnalysisService(fake_catalog, today=lambda: today),
+        store_service=store_service or FakeStoreService(),
         rate_limiter=rate_limiter,
     )
     if with_probe_routes:

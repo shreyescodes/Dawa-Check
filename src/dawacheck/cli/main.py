@@ -18,6 +18,7 @@ from dawacheck.core.config import Settings
 from dawacheck.core.logging import configure_logging
 from dawacheck.db import migrate
 from dawacheck.db.engine import create_engine
+from dawacheck.ingest.bronze import FileRawStore
 from dawacheck.ingest.curation import (
     CurationBundle,
     CurationError,
@@ -26,17 +27,30 @@ from dawacheck.ingest.curation import (
     sync_curation_to_db,
 )
 from dawacheck.ingest.freshness import FreshnessSummary, read_freshness
+from dawacheck.ingest.http import Fetcher
 from dawacheck.ingest.manifest import ManifestError
 from dawacheck.ingest.nppa.pipeline import run_nppa_pipeline
+from dawacheck.ingest.stores.geocode import (
+    BlockedGeocoderHostError,
+    GeocodeRunSummary,
+    HttpNominatimGeocoder,
+    run_offline_geocoding,
+)
+from dawacheck.ingest.stores.kendras import ingest_kendras_csv
+from dawacheck.ingest.stores.pincodes import StoreIngestOutcome, ingest_pincodes_csv
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="DawaCheck command-line tool.")
 db_app = typer.Typer(no_args_is_help=True, help="Database migrations.")
 pipeline_app = typer.Typer(no_args_is_help=True, help="Data pipeline: bronze, silver and gold.")
 curation_app = typer.Typer(no_args_is_help=True, help="Validate and load hand-curated CSV files.")
+stores_app = typer.Typer(
+    no_args_is_help=True, help="Ingest store/pincode CSVs and run offline batch geocoding."
+)
 eval_app = typer.Typer(no_args_is_help=True, help="OCR evaluation harness (arrives in Phase 6).")
 app.add_typer(db_app, name="db")
 app.add_typer(pipeline_app, name="pipeline")
 app.add_typer(curation_app, name="curation")
+app.add_typer(stores_app, name="stores")
 app.add_typer(eval_app, name="eval")
 
 _NOT_BUILT_EXIT_CODE = 2
@@ -227,11 +241,198 @@ def curation_load(
     )
 
 
+@stores_app.command("ingest-pincodes")
+def stores_ingest_pincodes(
+    file: Annotated[
+        Path | None,
+        typer.Option("--file", help="Path to a permitted pincode CSV file."),
+    ] = None,
+    source: Annotated[
+        str | None,
+        typer.Option("--source", help="Remote source slug (data_gov_in awaits gate G4)."),
+    ] = None,
+    accept_delta: Annotated[
+        bool, typer.Option("--accept-delta", help="Allow row-count change beyond +/-10%.")
+    ] = False,
+    bronze_dir: Annotated[
+        Path, typer.Option("--bronze-dir", help="Directory for content-addressed raw files.")
+    ] = _DEFAULT_BRONZE_DIR,
+) -> None:
+    """Ingest Indian pincode centroids from a permitted CSV through bronze, gates and gold."""
+    if source and source.strip().lower() == "data_gov_in":
+        typer.echo(
+            "Live data.gov.in pincode ingestion is blocked pending a data.gov.in API key "
+            "(gate G4). Supply a permitted local file with --file <path>.",
+            err=True,
+        )
+        raise typer.Exit(_NOT_BUILT_EXIT_CODE)
+    if file is None:
+        typer.echo("Supply --file <path> to a permitted pincode CSV.", err=True)
+        raise typer.Exit(_NOT_BUILT_EXIT_CODE)
+    if not file.is_file():
+        typer.echo(f"Pincode CSV not found: {file}", err=True)
+        raise typer.Exit(1)
+
+    settings = _settings()
+    outcome = asyncio.run(
+        _run_pincode_ingest(settings, file, bronze_dir=bronze_dir, accept_delta=accept_delta)
+    )
+    _print_store_outcome("pincodes", outcome)
+    if outcome.status == "failed":
+        raise typer.Exit(1)
+
+
+@stores_app.command("ingest-kendras")
+def stores_ingest_kendras(
+    file: Annotated[
+        Path | None,
+        typer.Option("--file", help="Path to a permitted Jan Aushadhi Kendra CSV file."),
+    ] = None,
+    source: Annotated[
+        str | None,
+        typer.Option("--source", help="Remote source slug (pmbi awaits gate G1)."),
+    ] = None,
+    accept_delta: Annotated[
+        bool, typer.Option("--accept-delta", help="Allow row-count change beyond +/-10%.")
+    ] = False,
+    bronze_dir: Annotated[
+        Path, typer.Option("--bronze-dir", help="Directory for content-addressed raw files.")
+    ] = _DEFAULT_BRONZE_DIR,
+) -> None:
+    """Ingest Jan Aushadhi Kendra directory rows from a permitted CSV."""
+    if source and source.strip().lower() == "pmbi":
+        typer.echo(
+            "Live PMBI Kendra ingestion is blocked pending written permission (gate G1). "
+            "Supply a permitted local file with --file <path>.",
+            err=True,
+        )
+        raise typer.Exit(_NOT_BUILT_EXIT_CODE)
+    if file is None:
+        typer.echo("Supply --file <path> to a permitted Kendra CSV.", err=True)
+        raise typer.Exit(_NOT_BUILT_EXIT_CODE)
+    if not file.is_file():
+        typer.echo(f"Kendra CSV not found: {file}", err=True)
+        raise typer.Exit(1)
+
+    settings = _settings()
+    outcome = asyncio.run(
+        _run_kendra_ingest(settings, file, bronze_dir=bronze_dir, accept_delta=accept_delta)
+    )
+    _print_store_outcome("kendras", outcome)
+    if outcome.status == "failed":
+        raise typer.Exit(1)
+
+
+@stores_app.command("geocode")
+def stores_geocode(
+    provider: Annotated[
+        str,
+        typer.Option("--provider", help="Offline geocoder provider: pincode | http."),
+    ] = "pincode",
+    base_url: Annotated[
+        str | None,
+        typer.Option(
+            "--base-url",
+            help="Self-hosted/commercial Nominatim-compatible https:// URL (for --provider http).",
+        ),
+    ] = None,
+    limit: Annotated[
+        int | None,
+        typer.Option("--limit", help="Maximum number of stores to process in this batch."),
+    ] = None,
+) -> None:
+    """Offline batch-geocode stores missing coordinates (never run at request time, ADR-013)."""
+    chosen = provider.strip().lower()
+    if chosen not in {"pincode", "http"}:
+        typer.echo(f"Unknown provider '{provider}'. Supported: pincode, http.", err=True)
+        raise typer.Exit(2)
+    if chosen == "http" and not base_url:
+        typer.echo("--base-url is required when --provider http is selected.", err=True)
+        raise typer.Exit(2)
+
+    settings = _settings()
+    try:
+        summary = asyncio.run(
+            _run_geocode(settings, provider=chosen, base_url=base_url, limit=limit)
+        )
+    except (BlockedGeocoderHostError, ValueError) as error:
+        typer.echo(f"Geocoder configuration error: {error}", err=True)
+        raise typer.Exit(1) from error
+
+    typer.echo(
+        f"Geocoding finished: examined={summary.examined} updated={summary.updated} "
+        f"skipped={summary.skipped_no_match} rejected={summary.rejected_sanity_gate}"
+    )
+
+
 @eval_app.command("run")
 def eval_run() -> None:
     """Run the OCR evaluation set."""
     typer.echo("The OCR evaluation harness arrives in Phase 6. Nothing was run.", err=True)
     raise typer.Exit(_NOT_BUILT_EXIT_CODE)
+
+
+def _print_store_outcome(label: str, outcome: StoreIngestOutcome) -> None:
+    line = (
+        f"{label}  series={outcome.series}  status={outcome.status}  "
+        f"sha256={outcome.artifact_sha256[:12]}  in={outcome.rows_in} "
+        f"out={outcome.rows_out} queued={outcome.rows_queued}"
+    )
+    if outcome.error_message:
+        line += f"  note={outcome.error_message}"
+    typer.echo(line)
+
+
+async def _run_pincode_ingest(
+    settings: Settings, csv_path: Path, *, bronze_dir: Path, accept_delta: bool
+) -> StoreIngestOutcome:
+    engine = create_engine(settings)
+    try:
+        return await ingest_pincodes_csv(
+            async_sessionmaker(engine, expire_on_commit=False),
+            csv_path=csv_path,
+            bronze_store=FileRawStore(bronze_dir),
+            accept_delta=accept_delta,
+        )
+    finally:
+        await engine.dispose()
+
+
+async def _run_kendra_ingest(
+    settings: Settings, csv_path: Path, *, bronze_dir: Path, accept_delta: bool
+) -> StoreIngestOutcome:
+    engine = create_engine(settings)
+    try:
+        return await ingest_kendras_csv(
+            async_sessionmaker(engine, expire_on_commit=False),
+            csv_path=csv_path,
+            bronze_store=FileRawStore(bronze_dir),
+            accept_delta=accept_delta,
+        )
+    finally:
+        await engine.dispose()
+
+
+async def _run_geocode(
+    settings: Settings, *, provider: str, base_url: str | None, limit: int | None
+) -> GeocodeRunSummary:
+    engine = create_engine(settings)
+    fetcher: Fetcher | None = None
+    try:
+        geocoder = None
+        if provider == "http":
+            assert base_url is not None  # noqa: S101
+            fetcher = Fetcher()
+            geocoder = HttpNominatimGeocoder(base_url, fetcher)
+        return await run_offline_geocoding(
+            async_sessionmaker(engine, expire_on_commit=False),
+            geocoder=geocoder,
+            limit=limit,
+        )
+    finally:
+        if fetcher is not None:
+            fetcher.close()
+        await engine.dispose()
 
 
 async def _load_freshness(settings: Settings) -> FreshnessSummary:

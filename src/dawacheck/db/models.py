@@ -389,3 +389,97 @@ class CautionFlagRow(Base):
     text_en: Mapped[str] = mapped_column(Text, nullable=False)
     text_hi: Mapped[str] = mapped_column(Text, nullable=False)
     source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class PincodeRow(Base):
+    """Indian postal pincode centroid for offline geocoding fallback & pincode search."""
+
+    __tablename__ = "pincode"
+    __table_args__ = (
+        CheckConstraint("pincode ~ '^[1-9][0-9]{5}$'", name="ck_pincode_format"),
+        CheckConstraint("lat >= 6.5 AND lat <= 37.5", name="ck_pincode_lat_india"),
+        CheckConstraint("lng >= 68.0 AND lng <= 97.5", name="ck_pincode_lng_india"),
+        Index(
+            "ix_pincode_search_trgm",
+            "search_text",
+            postgresql_using="gin",
+            postgresql_ops={"search_text": "gin_trgm_ops"},
+        ),
+    )
+
+    pincode: Mapped[str] = mapped_column(String(6), primary_key=True)
+    lat: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    lng: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    city: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    district: Mapped[str] = mapped_column(String(128), nullable=False)
+    state: Mapped[str] = mapped_column(String(128), nullable=False)
+    search_text: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_artifact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("raw_artifact.id"), nullable=True
+    )
+
+
+class StoreRow(Base):
+    """Jan Aushadhi Kendra directory entry with offline-geocoded coordinates (SPEC §8)."""
+
+    __tablename__ = "store"
+    __table_args__ = (
+        CheckConstraint("pincode ~ '^[1-9][0-9]{5}$'", name="ck_store_pincode_format"),
+        CheckConstraint(
+            "(lat IS NULL AND lng IS NULL) OR "
+            "(lat >= 6.5 AND lat <= 37.5 AND lng >= 68.0 AND lng <= 97.5)",
+            name="ck_store_coords_india",
+        ),
+        CheckConstraint(
+            "geocode_confidence >= 0 AND geocode_confidence <= 1",
+            name="ck_store_geocode_confidence",
+        ),
+        CheckConstraint(
+            "geocode_source IN ('source_provided', 'self_hosted_nominatim', "
+            "'pincode_centroid', 'ungeocoded')",
+            name="ck_store_geocode_source",
+        ),
+        Index("ix_store_pincode", "pincode"),
+        Index("ix_store_active_pincode", "is_active", "pincode"),
+        Index(
+            "ix_store_search_trgm",
+            "search_text",
+            postgresql_using="gin",
+            postgresql_ops={"search_text": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_store_search_tsv",
+            text("to_tsvector('simple', search_text)"),
+            postgresql_using="gin",
+        ),
+        Index(
+            "ix_store_earth_gist",
+            text("ll_to_earth(lat::double precision, lng::double precision)"),
+            postgresql_using="gist",
+            postgresql_where=text("lat IS NOT NULL AND lng IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kendra_code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    address: Mapped[str] = mapped_column(Text, nullable=False)
+    city: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    district: Mapped[str] = mapped_column(String(128), nullable=False)
+    state: Mapped[str] = mapped_column(String(128), nullable=False)
+    pincode: Mapped[str] = mapped_column(String(6), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    geocode_confidence: Mapped[Decimal] = mapped_column(
+        Numeric(4, 3), nullable=False, default=Decimal("0.000")
+    )
+    geocode_source: Mapped[str] = mapped_column(String(32), nullable=False, default="ungeocoded")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    search_text: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_artifact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("raw_artifact.id"), nullable=True
+    )

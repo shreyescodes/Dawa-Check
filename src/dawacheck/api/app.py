@@ -21,6 +21,7 @@ from dawacheck.services.catalog import CatalogProtocol, PostgresCatalogService
 from dawacheck.services.memory import InMemoryCache, InMemoryRateLimiter
 from dawacheck.services.ports import Cache, RateLimiter, SearchProvider
 from dawacheck.services.search import PostgresSearchProvider
+from dawacheck.services.stores import PostgresStoreService, StoreServiceProtocol
 
 
 def create_app(
@@ -30,11 +31,14 @@ def create_app(
     search_provider: SearchProvider | None = None,
     catalog: CatalogProtocol | None = None,
     analysis_service: AnalysisService | None = None,
+    store_service: StoreServiceProtocol | None = None,
     rate_limiter: RateLimiter | None = None,
     cache: Cache | None = None,
 ) -> FastAPI:
     """Build the API. Pass fake dependencies in tests to avoid opening a database."""
-    needs_db = readiness is None or search_provider is None or catalog is None
+    needs_db = (
+        readiness is None or search_provider is None or catalog is None or store_service is None
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -53,6 +57,8 @@ def create_app(
             app.state.catalog = pg_catalog
             if analysis_service is None:
                 app.state.analysis_service = AnalysisService(pg_catalog)
+        if store_service is None:
+            app.state.store_service = PostgresStoreService(session_factory)
         try:
             yield
         finally:
@@ -80,6 +86,8 @@ def create_app(
         )
     elif analysis_service is not None:
         app.state.analysis_service = analysis_service
+    if store_service is not None:
+        app.state.store_service = store_service
 
     app.add_middleware(RequestContextMiddleware)
     register_exception_handlers(app)

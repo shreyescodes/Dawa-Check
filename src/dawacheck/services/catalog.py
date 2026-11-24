@@ -28,11 +28,13 @@ from dawacheck.db.models import (
     IngestRun,
     Ingredient,
     MatchReviewQueueRow,
+    PincodeRow,
     PriceRow,
     ProductRow,
     RawArtifact,
     SaltFormEquivalenceRow,
     Source,
+    StoreRow,
 )
 from dawacheck.domain.caution import (
     CautionFlag,
@@ -219,6 +221,8 @@ class FreshnessDTO:
     active_ceiling_prices: int
     total_products: int
     pending_review_items: int
+    total_stores: int = 0
+    total_pincodes: int = 0
 
 
 class CatalogProtocol(Protocol):
@@ -540,6 +544,13 @@ class PostgresCatalogService:
                 )
                 or 0
             )
+            total_stores = (
+                await session.scalar(
+                    select(func.count(StoreRow.id)).where(StoreRow.is_active.is_(True))
+                )
+                or 0
+            )
+            total_pincodes = await session.scalar(select(func.count(PincodeRow.pincode))) or 0
 
         return FreshnessDTO(
             series=tuple(series_items),
@@ -547,6 +558,8 @@ class PostgresCatalogService:
             active_ceiling_prices=int(active_ceilings),
             total_products=int(total_products),
             pending_review_items=int(pending_review),
+            total_stores=int(total_stores),
+            total_pincodes=int(total_pincodes),
         )
 
     async def _load_formulation_detail(

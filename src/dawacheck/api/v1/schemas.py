@@ -317,4 +317,67 @@ class FreshnessResponse(BaseModel):
     active_ceiling_prices: int
     total_products: int
     pending_review_items: int
+    total_stores: int = 0
+    total_pincodes: int = 0
+    methodology_url: str = "/methodology"
+
+
+# --- Stores & Geo ------------------------------------------------------------
+
+COORD_PATTERN = r"^-?\d+(?:\.\d{1,6})?$"
+CoordStr = Annotated[str, Field(pattern=COORD_PATTERN, examples=["12.975600"])]
+
+
+class StoreItemSchema(BaseModel):
+    id: int
+    kendra_code: str
+    name: str
+    address: str
+    city: str | None = None
+    district: str
+    state: str
+    pincode: str
+    phone: str | None = None
+    lat: CoordStr | None = None
+    lng: CoordStr | None = None
+    geocode_confidence: MoneyStr
+    geocode_source: str
+    distance_km: MoneyStr | None = None
+    exact_pincode_match: bool = False
+    hours_note: str
+    directions_url: str | None = None
+    last_seen_at: datetime
+    source_ref: str
+
+
+class StoresNearbyResponse(BaseModel):
+    radius_km: MoneyStr
+    items: list[StoreItemSchema]
+    next_cursor: str | None = None
+    hours_note: str
+    disclaimer: str
+    methodology_url: str = "/methodology"
+
+
+class PincodeStoresResponse(BaseModel):
+    pincode: str
+    city: str | None = None
+    district: str | None = None
+    state: str | None = None
+    centroid_lat: CoordStr | None = None
+    centroid_lng: CoordStr | None = None
+    radius_km: MoneyStr
+    items: list[StoreItemSchema]
+    next_cursor: str | None = None
+    hours_note: str
+    disclaimer: str
+    methodology_url: str = "/methodology"
+
+
+class StoresSearchResponse(BaseModel):
+    query: str
+    items: list[StoreItemSchema]
+    next_cursor: str | None = None
+    hours_note: str
+    disclaimer: str
     methodology_url: str = "/methodology"

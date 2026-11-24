@@ -17,7 +17,7 @@ from dawacheck.core.config import Environment, Settings
 from dawacheck.services.analysis import AnalysisService
 from dawacheck.services.cursor import encode_cursor
 from dawacheck.services.memory import InMemoryRateLimiter
-from tests.unit.api_support import FakeCatalog, FakeSearchProvider, ReadyCheck
+from tests.unit.api_support import FakeCatalog, FakeSearchProvider, FakeStoreService, ReadyCheck
 
 REPO = Path(__file__).resolve().parents[2]
 OPENAPI_GOLDEN = REPO / "tests/golden/openapi.json"
@@ -54,6 +54,7 @@ def _schemathesis_app() -> object:
         search_provider=FakeSearchProvider(),
         catalog=catalog,
         analysis_service=AnalysisService(catalog),
+        store_service=FakeStoreService(),
         rate_limiter=InMemoryRateLimiter(),
     )
 

@@ -909,8 +909,18 @@
             "title": "Total Formulations",
             "type": "integer"
           },
+          "total_pincodes": {
+            "default": 0,
+            "title": "Total Pincodes",
+            "type": "integer"
+          },
           "total_products": {
             "title": "Total Products",
+            "type": "integer"
+          },
+          "total_stores": {
+            "default": 0,
+            "title": "Total Stores",
             "type": "integer"
           }
         },
@@ -1109,6 +1119,125 @@
         ],
         "title": "PackUnit",
         "type": "string"
+      },
+      "PincodeStoresResponse": {
+        "properties": {
+          "centroid_lat": {
+            "anyOf": [
+              {
+                "examples": [
+                  "12.975600"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,6})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centroid Lat"
+          },
+          "centroid_lng": {
+            "anyOf": [
+              {
+                "examples": [
+                  "12.975600"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,6})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centroid Lng"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "hours_note": {
+            "title": "Hours Note",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoreItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "pincode": {
+            "title": "Pincode",
+            "type": "string"
+          },
+          "radius_km": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Radius Km",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "required": [
+          "pincode",
+          "radius_km",
+          "items",
+          "hours_note",
+          "disclaimer"
+        ],
+        "title": "PincodeStoresResponse",
+        "type": "object"
       },
       "ProblemDetailSchema": {
         "additionalProperties": true,
@@ -1476,6 +1605,260 @@
           "items"
         ],
         "title": "SearchResponse",
+        "type": "object"
+      },
+      "StoreItemSchema": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "directions_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directions Url"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "district": {
+            "title": "District",
+            "type": "string"
+          },
+          "exact_pincode_match": {
+            "default": false,
+            "title": "Exact Pincode Match",
+            "type": "boolean"
+          },
+          "geocode_confidence": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Geocode Confidence",
+            "type": "string"
+          },
+          "geocode_source": {
+            "title": "Geocode Source",
+            "type": "string"
+          },
+          "hours_note": {
+            "title": "Hours Note",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kendra_code": {
+            "title": "Kendra Code",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "examples": [
+                  "12.975600"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,6})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "examples": [
+                  "12.975600"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,6})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "pincode": {
+            "title": "Pincode",
+            "type": "string"
+          },
+          "source_ref": {
+            "title": "Source Ref",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kendra_code",
+          "name",
+          "address",
+          "district",
+          "state",
+          "pincode",
+          "geocode_confidence",
+          "geocode_source",
+          "hours_note",
+          "last_seen_at",
+          "source_ref"
+        ],
+        "title": "StoreItemSchema",
+        "type": "object"
+      },
+      "StoresNearbyResponse": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "hours_note": {
+            "title": "Hours Note",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoreItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "radius_km": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Radius Km",
+            "type": "string"
+          }
+        },
+        "required": [
+          "radius_km",
+          "items",
+          "hours_note",
+          "disclaimer"
+        ],
+        "title": "StoresNearbyResponse",
+        "type": "object"
+      },
+      "StoresSearchResponse": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "hours_note": {
+            "title": "Hours Note",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoreItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "items",
+          "hours_note",
+          "disclaimer"
+        ],
+        "title": "StoresSearchResponse",
         "type": "object"
       }
     }
@@ -2158,6 +2541,386 @@
         "summary": "Search medicines by ingredient, strength or brand name",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/v1/stores/by-pincode/{pin}": {
+      "get": {
+        "operationId": "stores_by_pincode_v1_stores_by_pincode__pin__get",
+        "parameters": [
+          {
+            "description": "6-digit Indian postal pincode.",
+            "in": "path",
+            "name": "pin",
+            "required": true,
+            "schema": {
+              "description": "6-digit Indian postal pincode.",
+              "examples": [
+                "560001"
+              ],
+              "pattern": "^[1-9][0-9]{5}$",
+              "title": "Pin",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Additional radius around the pincode centroid in km (0.5..50.0).",
+            "in": "query",
+            "name": "radius_km",
+            "required": false,
+            "schema": {
+              "default": 15.0,
+              "description": "Additional radius around the pincode centroid in km (0.5..50.0).",
+              "maximum": 50.0,
+              "minimum": 0.5,
+              "title": "Radius Km",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque pagination cursor returned by a previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor returned by a previous page.",
+              "format": "dawacheck-cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PincodeStoresResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Find Jan Aushadhi Kendras in and around an Indian 6-digit pincode",
+        "tags": [
+          "stores"
+        ]
+      }
+    },
+    "/v1/stores/nearby": {
+      "get": {
+        "operationId": "stores_nearby_v1_stores_nearby_get",
+        "parameters": [
+          {
+            "description": "Latitude in decimal degrees within India's bounding box (6.5..37.5).",
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "description": "Latitude in decimal degrees within India's bounding box (6.5..37.5).",
+              "maximum": 37.5,
+              "minimum": 6.5,
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "description": "Longitude in decimal degrees within India's bounding box (68.0..97.5).",
+            "in": "query",
+            "name": "lng",
+            "required": true,
+            "schema": {
+              "description": "Longitude in decimal degrees within India's bounding box (68.0..97.5).",
+              "maximum": 97.5,
+              "minimum": 68.0,
+              "title": "Lng",
+              "type": "number"
+            }
+          },
+          {
+            "description": "Bounded search radius in kilometres (0.5..50.0).",
+            "in": "query",
+            "name": "radius_km",
+            "required": false,
+            "schema": {
+              "default": 10.0,
+              "description": "Bounded search radius in kilometres (0.5..50.0).",
+              "maximum": 50.0,
+              "minimum": 0.5,
+              "title": "Radius Km",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque pagination cursor returned by a previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor returned by a previous page.",
+              "format": "dawacheck-cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoresNearbyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Find nearby Jan Aushadhi Kendras by GPS coordinates (not stored; truncated in logs)",
+        "tags": [
+          "stores"
+        ]
+      }
+    },
+    "/v1/stores/search": {
+      "get": {
+        "operationId": "search_stores_v1_stores_search_get",
+        "parameters": [
+          {
+            "description": "City, district, state, pincode or store name.",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "City, district, state, pincode or store name.",
+              "maxLength": 120,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque pagination cursor returned by a previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor returned by a previous page.",
+              "format": "dawacheck-cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoresSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Search Jan Aushadhi Kendras by city, district, state, pincode or store name",
+        "tags": [
+          "stores"
         ]
       }
     }
