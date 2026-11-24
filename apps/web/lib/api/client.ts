@@ -25,6 +25,10 @@ export type StoreItem = components["schemas"]["StoreItemSchema"];
 export type StoresNearbyResponse = components["schemas"]["StoresNearbyResponse"];
 export type PincodeStoresResponse = components["schemas"]["PincodeStoresResponse"];
 export type StoresSearchResponse = components["schemas"]["StoresSearchResponse"];
+export type ExtractedMedicine = components["schemas"]["ExtractedMedicineSchema"];
+export type PrescriptionCandidate = components["schemas"]["PrescriptionCandidateSchema"];
+export type PrescriptionLine = components["schemas"]["PrescriptionLineSchema"];
+export type PrescriptionParseResponse = components["schemas"]["PrescriptionParseResponse"];
 
 export type SearchQuery = paths["/v1/search"]["get"]["parameters"]["query"];
 export type NearbyStoresQuery = paths["/v1/stores/nearby"]["get"]["parameters"]["query"];
@@ -224,6 +228,25 @@ export function createApiClient(options: ApiClientOptions = {}) {
       return requestJson<StoresSearchResponse>(
         `${base}/v1/stores/search${qs}`,
         { method: "GET", ...init },
+        fetchImpl,
+      );
+    },
+
+    parsePrescription(
+      image: Blob,
+      turnstileToken: string,
+      init?: RequestInit,
+    ): Promise<PrescriptionParseResponse> {
+      const form = new FormData();
+      form.append("image", image, "prescription.jpg");
+      form.append("turnstile_token", turnstileToken);
+      return requestJson<PrescriptionParseResponse>(
+        `${base}/v1/prescriptions/parse`,
+        {
+          method: "POST",
+          ...init,
+          body: form,
+        },
         fetchImpl,
       );
     },
