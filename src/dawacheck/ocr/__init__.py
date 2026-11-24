@@ -1,1 +1,101 @@
-"""Prescription text extraction behind the VisionExtractor interface. Arrives in Phase 6."""
+"""Prescription OCR pipeline: hardening, extraction, grounding, controls and eval."""
+
+from __future__ import annotations
+
+from dawacheck.ocr.anthropic_client import AnthropicVisionExtractor, calculate_cost_usd
+from dawacheck.ocr.controls import (
+    AllowAllTurnstileVerifier,
+    BudgetStatus,
+    CloudflareTurnstileVerifier,
+    InMemoryOcrBudgetTracker,
+    InMemoryOcrClientLimiter,
+    OcrBudgetTracker,
+    OcrClientLimiter,
+    OcrRateLimitDecision,
+    TurnstileResult,
+    TurnstileVerifier,
+    hash_ocr_client_key,
+)
+from dawacheck.ocr.grounding import (
+    DEFAULT_MIN_CONFIDENCE,
+    DEFAULT_MIN_MARGIN,
+    DEFAULT_MIN_SCORE,
+    CandidateSearchProtocol,
+    GroundedCandidate,
+    GroundedLine,
+    PrescriptionGrounder,
+)
+from dawacheck.ocr.hardening import HardenedImage, harden_image, sniff_image_mime
+from dawacheck.ocr.prompts import PromptSpec, load_prompt
+from dawacheck.ocr.schemas import (
+    EXTRACTION_JSON_SCHEMA,
+    ExtractedLine,
+    ExtractedMedicine,
+    ExtractionOutput,
+    ImageValidationError,
+    Legibility,
+    OcrBudgetExhaustedError,
+    OcrDisabledError,
+    OcrError,
+    OcrProviderError,
+    OcrRateLimitError,
+    StopReason,
+    TurnstileVerificationError,
+    VisionExtractor,
+    VisionResult,
+    VisionUsage,
+)
+from dawacheck.ocr.service import (
+    OCR_PRIVACY_NOTICE_EN,
+    OcrService,
+    OcrServiceProtocol,
+    PrescriptionParseDTO,
+)
+
+__all__ = [
+    "DEFAULT_MIN_CONFIDENCE",
+    "DEFAULT_MIN_MARGIN",
+    "DEFAULT_MIN_SCORE",
+    "EXTRACTION_JSON_SCHEMA",
+    "OCR_PRIVACY_NOTICE_EN",
+    "AllowAllTurnstileVerifier",
+    "AnthropicVisionExtractor",
+    "BudgetStatus",
+    "CandidateSearchProtocol",
+    "CloudflareTurnstileVerifier",
+    "ExtractedLine",
+    "ExtractedMedicine",
+    "ExtractionOutput",
+    "GroundedCandidate",
+    "GroundedLine",
+    "HardenedImage",
+    "ImageValidationError",
+    "InMemoryOcrBudgetTracker",
+    "InMemoryOcrClientLimiter",
+    "Legibility",
+    "OcrBudgetExhaustedError",
+    "OcrBudgetTracker",
+    "OcrClientLimiter",
+    "OcrDisabledError",
+    "OcrError",
+    "OcrProviderError",
+    "OcrRateLimitDecision",
+    "OcrRateLimitError",
+    "OcrService",
+    "OcrServiceProtocol",
+    "PrescriptionGrounder",
+    "PrescriptionParseDTO",
+    "PromptSpec",
+    "StopReason",
+    "TurnstileResult",
+    "TurnstileVerificationError",
+    "TurnstileVerifier",
+    "VisionExtractor",
+    "VisionResult",
+    "VisionUsage",
+    "calculate_cost_usd",
+    "harden_image",
+    "hash_ocr_client_key",
+    "load_prompt",
+    "sniff_image_mime",
+]

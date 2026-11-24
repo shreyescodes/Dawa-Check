@@ -15,12 +15,16 @@ from dawacheck.api.v1.schemas import (
     CeilingNoteSchema,
     CeilingPriceSchema,
     ComponentSchema,
+    ExtractedMedicineSchema,
     FormulationDetailResponse,
     FormulationProductsResponse,
     FreshnessResponse,
     FreshnessSeriesSchema,
     OfficialPriceSchema,
     PincodeStoresResponse,
+    PrescriptionCandidateSchema,
+    PrescriptionLineSchema,
+    PrescriptionParseResponse,
     ProductAlternativesResponse,
     ProductDetailResponse,
     ProductSummarySchema,
@@ -34,6 +38,7 @@ from dawacheck.api.v1.schemas import (
 )
 from dawacheck.domain.geo import HOURS_UNKNOWN_NOTE, maps_directions_url
 from dawacheck.domain.matching import Relation
+from dawacheck.ocr.service import PrescriptionParseDTO
 from dawacheck.services.analysis import DISCLAIMER_EN, AnalysisResultDTO
 from dawacheck.services.catalog import (
     AlternativeItemDTO,
@@ -378,5 +383,57 @@ def map_stores_search(query: str, page: StoresPageDTO) -> StoresSearchResponse:
         items=[map_store_item(item) for item in page.items],
         next_cursor=page.next_cursor,
         hours_note=HOURS_UNKNOWN_NOTE,
+        disclaimer=DISCLAIMER_EN,
+    )
+
+
+def map_prescription_parse(dto: PrescriptionParseDTO) -> PrescriptionParseResponse:
+    return PrescriptionParseResponse(
+        status="completed",
+        is_prescription=dto.is_prescription,
+        refused=dto.refused,
+        fallback_to_manual=dto.fallback_to_manual,
+        lines=[
+            PrescriptionLineSchema(
+                raw_text=gl.line.raw_text,
+                extracted=ExtractedMedicineSchema(
+                    name=gl.line.extracted.name,
+                    strength=gl.line.extracted.strength,
+                    form=gl.line.extracted.form,
+                    frequency=gl.line.extracted.frequency,
+                    duration=gl.line.extracted.duration,
+                ),
+                confidence=fmt_decimal(
+                    gl.line.confidence.quantize(_THREE_PLACES, rounding=ROUND_HALF_UP)
+                ),
+                legibility=gl.line.legibility,
+                candidates=[
+                    PrescriptionCandidateSchema(
+                        kind=c.kind,
+                        id=c.id,
+                        title=c.title,
+                        subtitle=c.subtitle,
+                        formulation_id=c.formulation_id,
+                        formulation_key=c.formulation_key,
+                        is_scheduled=c.is_scheduled,
+                        channel=c.channel,
+                        ceiling_unit_price_ex_gst=_quant4(c.ceiling_unit_price_ex_gst),
+                        ceiling_unit=c.ceiling_unit,
+                        mrp_unit=_quant4(c.mrp_unit),
+                        pack_unit=c.pack_unit,
+                        score=fmt_decimal(c.score.quantize(_THREE_PLACES, rounding=ROUND_HALF_UP)),
+                    )
+                    for c in gl.candidates
+                ],
+                suggested_candidate_index=gl.suggested_candidate_index,
+                abstained=gl.abstained,
+                abstention_reason=gl.abstention_reason,
+                requires_confirmation=gl.requires_confirmation,
+            )
+            for gl in dto.lines
+        ],
+        model=dto.model,
+        prompt_version=dto.prompt_version,
+        privacy_notice=dto.privacy_notice,
         disclaimer=DISCLAIMER_EN,
     )

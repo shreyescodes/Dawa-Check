@@ -6,6 +6,7 @@ local, untracked `.env` file. `.env.example` documents every variable.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from enum import StrEnum
 from typing import Literal, Self
 
@@ -47,6 +48,24 @@ class Settings(BaseSettings):
     rate_limit_window_seconds: int = Field(default=60, gt=0, le=3600)
     rate_limit_salt: SecretStr = SecretStr("local-dev-rate-limit-salt")
 
+    # Prescription OCR & abuse controls (Phase 6, SPEC §5).
+    ocr_enabled: bool = True
+    ocr_model: str = "claude-sonnet-5-5"
+    ocr_prompt_version: str = Field(default="ocr_v1", pattern=r"^[a-z0-9_]+$")
+    anthropic_api_key: SecretStr | None = None
+    anthropic_base_url: str = "https://api.anthropic.com"
+    anthropic_api_version: str = "2023-06-01"
+    ocr_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    ocr_max_concurrency: int = Field(default=4, ge=1, le=64)
+    ocr_daily_budget_usd: Decimal = Field(
+        default=Decimal("2.00"), ge=Decimal("0"), le=Decimal("10000")
+    )
+    ocr_client_limit_hourly: int = Field(default=5, ge=1, le=10_000)
+    ocr_client_limit_daily: int = Field(default=20, ge=1, le=100_000)
+    turnstile_secret_key: SecretStr | None = None
+    turnstile_verify_url: str = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+    turnstile_allowed_hostnames: str = ""
+
     @field_validator("database_url")
     @classmethod
     def _must_be_postgres(cls, value: SecretStr) -> SecretStr:
@@ -81,3 +100,11 @@ class Settings(BaseSettings):
     @property
     def allows_destructive_commands(self) -> bool:
         return self.app_env in {Environment.LOCAL, Environment.TEST}
+
+    @property
+    def turnstile_hostname_allowlist(self) -> frozenset[str]:
+        return frozenset(
+            host.strip().lower()
+            for host in self.turnstile_allowed_hostnames.split(",")
+            if host.strip()
+        )

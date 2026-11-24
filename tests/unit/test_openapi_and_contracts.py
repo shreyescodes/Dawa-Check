@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import os
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
 import schemathesis
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from PIL import Image
 from schemathesis.checks import positive_data_acceptance
 
 from dawacheck.api.app import create_app
@@ -17,7 +19,13 @@ from dawacheck.core.config import Environment, Settings
 from dawacheck.services.analysis import AnalysisService
 from dawacheck.services.cursor import encode_cursor
 from dawacheck.services.memory import InMemoryRateLimiter
-from tests.unit.api_support import FakeCatalog, FakeSearchProvider, FakeStoreService, ReadyCheck
+from tests.unit.api_support import (
+    FakeCatalog,
+    FakeSearchProvider,
+    FakeStoreService,
+    FakeVisionExtractor,
+    ReadyCheck,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 OPENAPI_GOLDEN = REPO / "tests/golden/openapi.json"
@@ -46,6 +54,8 @@ def _schemathesis_app() -> object:
         app_env=Environment.LOCAL,
         rate_limit_requests=10_000,
         rate_limit_window_seconds=60,
+        ocr_client_limit_hourly=10_000,
+        ocr_client_limit_daily=10_000,
     )
     catalog = FakeCatalog()
     return create_app(
@@ -55,6 +65,7 @@ def _schemathesis_app() -> object:
         catalog=catalog,
         analysis_service=AnalysisService(catalog),
         store_service=FakeStoreService(),
+        vision_extractor=FakeVisionExtractor(),
         rate_limiter=InMemoryRateLimiter(),
     )
 
@@ -70,11 +81,15 @@ schema = schemathesis.openapi.from_asgi("/openapi.json", _schemathesis_app())
 )
 def test_api_conforms_to_openapi_contract(case: Any) -> None:
     response = case.call()
-    # POST /v1/analysis enforces cross-field invariants (exactly one of
-    # formulation_id/product_id; user_mrp_pack requires pack size) that JSON
-    # Schema does not express; all other checks (response schema, media type,
-    # status codes, no 5xx) remain strictly enforced.
-    excluded = [positive_data_acceptance] if case.operation.path == "/v1/analysis" else []
+    # POST /v1/analysis enforces cross-field invariants that JSON Schema cannot
+    # express; POST /v1/prescriptions/parse validates real JPEG/PNG/WebP magic
+    # bytes (arbitrary fuzzed bytes rightly return 422 problem+json). All other
+    # checks (response schema, media type, status codes, no 5xx) stay enforced.
+    excluded = (
+        [positive_data_acceptance]
+        if case.operation.path in {"/v1/analysis", "/v1/prescriptions/parse"}
+        else []
+    )
     case.validate_response(response, excluded_checks=excluded)
     assert response.status_code < 500
 
@@ -110,6 +125,28 @@ def test_analysis_valid_payloads_conform_to_openapi_response_schema(
     operation = schema["/v1/analysis"]["POST"]
     body: Any = {"items": items}
     case = operation.Case(body=body)
+    response = case.call()
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == ["no-store"]
+    case.validate_response(response)
+
+
+@given(
+    width=st.integers(min_value=40, max_value=400),
+    height=st.integers(min_value=40, max_value=400),
+    token=st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789-_", min_size=1, max_size=32),
+)
+@settings(max_examples=10, deadline=None)
+def test_prescriptions_parse_valid_uploads_conform_to_openapi_response_schema(
+    width: int, height: int, token: str
+) -> None:
+    img = Image.new("RGB", (width, height), (255, 255, 255))
+    buf = BytesIO()
+    img.save(buf, format="JPEG", quality=80)
+
+    operation = schema["/v1/prescriptions/parse"]["POST"]
+    body: Any = {"image": buf.getvalue(), "turnstile_token": token}
+    case = operation.Case(body=body, media_type="multipart/form-data")
     response = case.call()
     assert response.status_code == 200
     assert response.headers["cache-control"] == ["no-store"]

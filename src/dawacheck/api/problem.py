@@ -17,6 +17,14 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from dawacheck.api.rate_limit import RateLimitExceededError, rate_limit_headers
+from dawacheck.ocr.schemas import (
+    ImageValidationError,
+    OcrBudgetExhaustedError,
+    OcrDisabledError,
+    OcrProviderError,
+    OcrRateLimitError,
+    TurnstileVerificationError,
+)
 from dawacheck.services.analysis import AnalysisItemNotFoundError, AnalysisValidationError
 from dawacheck.services.cursor import InvalidCursorError
 
@@ -94,6 +102,39 @@ async def _analysis_not_found(request: Request, exc: Exception) -> JSONResponse:
     return problem(request, 404, detail=str(exc))
 
 
+async def _ocr_image_invalid(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ImageValidationError)  # noqa: S101
+    return problem(request, 422, detail=str(exc), headers={"Cache-Control": "no-store"})
+
+
+async def _ocr_turnstile_failed(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, TurnstileVerificationError)  # noqa: S101
+    return problem(request, 403, detail=str(exc), headers={"Cache-Control": "no-store"})
+
+
+async def _ocr_rate_limited(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, OcrRateLimitError)  # noqa: S101
+    headers = {
+        "Cache-Control": "no-store",
+        "Retry-After": str(exc.reset_after_seconds),
+        "X-OCR-RateLimit-Limit": str(exc.limit),
+        "X-OCR-RateLimit-Remaining": str(exc.remaining),
+        "X-OCR-RateLimit-Reset": str(exc.reset_after_seconds),
+    }
+    return problem(request, 429, detail=str(exc), headers=headers)
+
+
+async def _ocr_unavailable(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(  # noqa: S101
+        exc, (OcrDisabledError, OcrBudgetExhaustedError, OcrProviderError)
+    )
+    headers = {
+        "Cache-Control": "no-store",
+        "Retry-After": str(exc.retry_after_seconds),
+    }
+    return problem(request, 503, detail=str(exc), headers=headers)
+
+
 async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
     # Already logged with its request ID by RequestContextMiddleware.
     return problem(request, 500)
@@ -106,4 +147,10 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(InvalidCursorError, _invalid_cursor)
     app.add_exception_handler(AnalysisValidationError, _analysis_validation)
     app.add_exception_handler(AnalysisItemNotFoundError, _analysis_not_found)
+    app.add_exception_handler(ImageValidationError, _ocr_image_invalid)
+    app.add_exception_handler(TurnstileVerificationError, _ocr_turnstile_failed)
+    app.add_exception_handler(OcrRateLimitError, _ocr_rate_limited)
+    app.add_exception_handler(OcrDisabledError, _ocr_unavailable)
+    app.add_exception_handler(OcrBudgetExhaustedError, _ocr_unavailable)
+    app.add_exception_handler(OcrProviderError, _ocr_unavailable)
     app.add_exception_handler(Exception, _unhandled)

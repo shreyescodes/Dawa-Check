@@ -67,11 +67,22 @@ def test_curation_validate_passes_on_committed_files_and_fails_on_broken_dir(
     assert "Curation validation failed" in bad.output
 
 
-def test_eval_says_it_arrives_in_phase_6_and_fails() -> None:
-    result = runner.invoke(app, ["eval", "run"])
+def test_eval_fixture_mode_passes_and_live_mode_requires_api_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    report_path = tmp_path / "eval.md"
 
-    assert result.exit_code == 2
-    assert "Phase 6" in result.output
+    ok = runner.invoke(app, ["eval", "run", "--out", str(report_path)])
+    assert ok.exit_code == 0, ok.output
+    assert "[PASS]" in ok.output
+    assert "mode=fixture" in ok.output
+    assert report_path.is_file()
+    assert "Prescription OCR Evaluation Report" in report_path.read_text(encoding="utf-8")
+
+    live_blocked = runner.invoke(app, ["eval", "run", "--mode", "live"])
+    assert live_blocked.exit_code == 2
+    assert "G3" in live_blocked.output
 
 
 def test_db_reset_refuses_to_run_outside_local_and_test(monkeypatch: pytest.MonkeyPatch) -> None:

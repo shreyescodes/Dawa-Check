@@ -467,6 +467,28 @@
         "title": "AnalysisResponse",
         "type": "object"
       },
+      "Body_parse_prescription_v1_prescriptions_parse_post": {
+        "properties": {
+          "image": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Prescription photo (JPEG, PNG, or WebP, max 8 MB).",
+            "title": "Image",
+            "type": "string"
+          },
+          "turnstile_token": {
+            "default": "",
+            "description": "Cloudflare Turnstile verification token.",
+            "maxLength": 2048,
+            "title": "Turnstile Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "title": "Body_parse_prescription_v1_prescriptions_parse_post",
+        "type": "object"
+      },
       "CautionSchema": {
         "properties": {
           "kind": {
@@ -723,6 +745,67 @@
           "strength_key"
         ],
         "title": "ComponentSchema",
+        "type": "object"
+      },
+      "ExtractedMedicineSchema": {
+        "properties": {
+          "duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          }
+        },
+        "title": "ExtractedMedicineSchema",
         "type": "object"
       },
       "FormulationDetailResponse": {
@@ -1237,6 +1320,263 @@
           "disclaimer"
         ],
         "title": "PincodeStoresResponse",
+        "type": "object"
+      },
+      "PrescriptionCandidateSchema": {
+        "properties": {
+          "ceiling_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceiling Unit"
+          },
+          "ceiling_unit_price_ex_gst": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceiling Unit Price Ex Gst"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
+          "formulation_id": {
+            "title": "Formulation Id",
+            "type": "integer"
+          },
+          "formulation_key": {
+            "title": "Formulation Key",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_scheduled": {
+            "title": "Is Scheduled",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "formulation",
+              "product"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mrp_unit": {
+            "anyOf": [
+              {
+                "examples": [
+                  "8.1100"
+                ],
+                "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mrp Unit"
+          },
+          "pack_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Unit"
+          },
+          "score": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Score",
+            "type": "string"
+          },
+          "subtitle": {
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "subtitle",
+          "formulation_id",
+          "formulation_key",
+          "is_scheduled",
+          "score"
+        ],
+        "title": "PrescriptionCandidateSchema",
+        "type": "object"
+      },
+      "PrescriptionLineSchema": {
+        "properties": {
+          "abstained": {
+            "title": "Abstained",
+            "type": "boolean"
+          },
+          "abstention_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstention Reason"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionCandidateSchema"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "confidence": {
+            "examples": [
+              "8.1100"
+            ],
+            "pattern": "^-?\\d+(?:\\.\\d{1,4})?$",
+            "title": "Confidence",
+            "type": "string"
+          },
+          "extracted": {
+            "$ref": "#/components/schemas/ExtractedMedicineSchema"
+          },
+          "legibility": {
+            "enum": [
+              "clear",
+              "partially_illegible",
+              "illegible"
+            ],
+            "title": "Legibility",
+            "type": "string"
+          },
+          "raw_text": {
+            "title": "Raw Text",
+            "type": "string"
+          },
+          "requires_confirmation": {
+            "default": true,
+            "title": "Requires Confirmation",
+            "type": "boolean"
+          },
+          "suggested_candidate_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Candidate Index"
+          }
+        },
+        "required": [
+          "raw_text",
+          "extracted",
+          "confidence",
+          "legibility",
+          "candidates",
+          "abstained"
+        ],
+        "title": "PrescriptionLineSchema",
+        "type": "object"
+      },
+      "PrescriptionParseResponse": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "fallback_to_manual": {
+            "title": "Fallback To Manual",
+            "type": "boolean"
+          },
+          "is_prescription": {
+            "title": "Is Prescription",
+            "type": "boolean"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionLineSchema"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "methodology_url": {
+            "default": "/methodology",
+            "title": "Methodology Url",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "privacy_notice": {
+            "title": "Privacy Notice",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "boolean"
+          },
+          "status": {
+            "const": "completed",
+            "default": "completed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "is_prescription",
+          "refused",
+          "fallback_to_manual",
+          "lines",
+          "model",
+          "prompt_version",
+          "privacy_notice",
+          "disclaimer"
+        ],
+        "title": "PrescriptionParseResponse",
         "type": "object"
       },
       "ProblemDetailSchema": {
@@ -2240,6 +2580,103 @@
         "summary": "Per-source last-updated timestamps, row counts and licences",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/v1/prescriptions/parse": {
+      "post": {
+        "operationId": "parse_prescription_v1_prescriptions_parse_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_parse_prescription_v1_prescriptions_parse_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionParseResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailSchema"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Extract and ground medicine lines from a prescription photo (ephemeral, never stored)",
+        "tags": [
+          "prescriptions"
         ]
       }
     },
