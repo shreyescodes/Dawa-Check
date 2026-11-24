@@ -261,3 +261,23 @@ Transaction boundaries are deliberately split (`src/dawacheck/ingest/promote.py`
 **How it fails.**
 
 - Regenerating the TypeScript file only on a developer's laptop and forgetting to commit it causes CI's web typecheck to diverge from the API. Keeping both `tests/golden/openapi.json` and `lib/api/schema.d.ts` updated via one command (`make api-client`) and verified in CI prevents drift.
+
+---
+
+## Spatial indexing and location privacy (Phase 5)
+
+**What it is.** A *spatial index* (GiST) lets PostgreSQL find every point inside a circle around a user's latitude and longitude without computing distances to every store in the country. *Location privacy* means treating a user's GPS coordinates like health data: never writing them to disk, never letting a CDN cache them, and blurring them before anything hits a log file.
+
+**Why it exists.** Without a spatial index, every "stores near me" search does trigonometry across the entire `store` table. Without location privacy, a server access log or CDN cache of `/v1/stores/nearby?lat=12.971599&lng=77.594563` pinpoints a patient's exact home or hospital room.
+
+**How we did it.**
+
+- Migration `0004_stores_and_pincodes.py` enables PostgreSQL 16's built-in `cube` and `earthdistance` extensions and creates a partial GiST index `ix_store_earth_gist` over `ll_to_earth(lat, lng)` (ADR-013). `PostgresStoreService.find_nearby` prunes candidates with `<@ earth_box(...)` and orders exact spherical distances inside `radius_km` (capped at `50 km`).
+- Coordinates are geocoded strictly **offline** (`dawacheck stores geocode`) and never at request time, with an India bounding-box `CHECK` constraint (`6.5°–37.5° N`, `68.0°–97.5° E`) and a 150 km pincode-centroid sanity gate so garbage `(0, 0)` or swapped coordinates never reach production.
+- `GET /v1/stores/nearby` sends `Cache-Control: no-store`, performs zero database writes, logs only the route template `/stores/nearby` in middleware, and truncates operational coordinate logs to 2 decimal places (`12.97, 77.59`, roughly a 1.1 km grid). Both properties are enforced by automated tests (`tests/unit/test_api_stores.py`, `tests/integration/test_stores_and_geo.py`).
+
+**How it fails.**
+
+- Forgetting `Cache-Control: no-store` on a `GET` endpoint with GPS coordinates in the query string causes a CDN or proxy to store users' locations.
+- Pointing a batch geocoder at the public `nominatim.openstreetmap.org` host violates OSMF's Usage Policy and gets your server IP banned; `HttpNominatimGeocoder` refuses that hostname in code.
+- Accepting unbounded `radius_km` (e.g. `radius_km=50000`) turns a spatial index lookup into a full-table scan and huge response payload; we enforce `0.5 ≤ radius_km ≤ 50` in both domain rules and OpenAPI schema.
