@@ -89,6 +89,7 @@ def test_db_reset_refuses_to_run_outside_local_and_test(monkeypatch: pytest.Monk
     """Dropping every table is for a developer's machine only."""
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/none")
+    monkeypatch.setenv("RATE_LIMIT_SALT", "x" * 32)
 
     result = runner.invoke(app, ["db", "reset", "--yes"])
 

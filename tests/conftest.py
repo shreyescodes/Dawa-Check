@@ -14,7 +14,14 @@ import structlog
 from dawacheck.core.config import Environment, Settings
 from dawacheck.core.logging import configure_logging
 
-_ENV_VARS = ("APP_ENV", "DATABASE_URL", "LOG_LEVEL", "LOG_FORMAT", "READINESS_TIMEOUT_SECONDS")
+_ENV_VARS = (
+    "APP_ENV",
+    "DATABASE_URL",
+    "LOG_LEVEL",
+    "LOG_FORMAT",
+    "READINESS_TIMEOUT_SECONDS",
+    "RATE_LIMIT_SALT",
+)
 
 
 @pytest.fixture(autouse=True)

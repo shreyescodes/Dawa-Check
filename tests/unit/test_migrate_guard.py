@@ -13,7 +13,12 @@ UNREACHABLE = "postgresql://u:p@127.0.0.1:1/none"
 
 @pytest.mark.parametrize("env", [Environment.STAGING, Environment.PRODUCTION])
 def test_reset_is_refused_in_deployed_environments(env: Environment) -> None:
-    settings = Settings(_env_file=None, app_env=env, database_url=UNREACHABLE)
+    settings = Settings(
+        _env_file=None,
+        app_env=env,
+        database_url=UNREACHABLE,
+        rate_limit_salt="x" * 32,
+    )
 
     with pytest.raises(PermissionError, match="refusing to reset"):
         migrate.reset(settings)
