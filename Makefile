@@ -57,7 +57,7 @@ web-check: ## Web lint, type check and production build
 	$(WEB) typecheck
 	$(WEB) build
 
-eval: ## OCR evaluation (arrives in Phase 6; fails until then)
+eval: ## Run the OCR evaluation harness (deterministic fixtures in CI; --mode live with key)
 	uv run dawacheck eval run
 
 pipeline: ## Run the data pipeline: make pipeline SOURCE=nppa [PIPELINE_FLAGS=--offline]

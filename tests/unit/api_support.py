@@ -18,6 +18,16 @@ from dawacheck.domain.geo import GeocodeSource, truncate_coords_for_log
 from dawacheck.domain.gst import GstRate, GstTable
 from dawacheck.domain.matching import Difference, Relation
 from dawacheck.domain.quantity import Strength, Unit
+from dawacheck.ocr.controls import OcrBudgetTracker, OcrClientLimiter, TurnstileVerifier
+from dawacheck.ocr.schemas import (
+    ExtractedLine,
+    ExtractedMedicine,
+    ExtractionOutput,
+    VisionExtractor,
+    VisionResult,
+    VisionUsage,
+)
+from dawacheck.ocr.service import OcrServiceProtocol
 from dawacheck.services.analysis import AnalysisService
 from dawacheck.services.catalog import (
     AlternativeItemDTO,
@@ -461,6 +471,60 @@ class FakeStoreService:
         return StoresPageDTO(items=tuple(page), next_cursor=next_cur)
 
 
+class FakeVisionExtractor:
+    """Deterministic stub `VisionExtractor` for API and contract tests."""
+
+    def __init__(
+        self,
+        *,
+        result: VisionResult | None = None,
+        cost_usd: Decimal = Decimal("0.005000"),
+    ) -> None:
+        self._result = result
+        self._cost_usd = cost_usd
+        self.calls = 0
+
+    async def extract(
+        self,
+        image_bytes: bytes,
+        *,
+        media_type: str = "image/jpeg",
+        prompt_version: str = "ocr_v1",
+    ) -> VisionResult:
+        self.calls += 1
+        if self._result is not None:
+            return self._result
+        return VisionResult(
+            extraction=ExtractionOutput(
+                is_prescription=True,
+                lines=[
+                    ExtractedLine(
+                        raw_text="Tab Metformin 500mg BD",
+                        extracted=ExtractedMedicine(
+                            name="Metformin",
+                            strength="500mg",
+                            form="tablet",
+                            frequency="BD",
+                            duration="30 days",
+                        ),
+                        confidence=Decimal("0.940"),
+                        legibility="clear",
+                    )
+                ],
+            ),
+            stop_reason="end_turn",
+            refused=False,
+            model="fake-vision-model",
+            prompt_version=prompt_version,
+            latency_ms=15,
+            usage=VisionUsage(
+                input_tokens=2000,
+                output_tokens=250,
+                cost_usd=self._cost_usd,
+            ),
+        )
+
+
 probe_router = APIRouter()
 
 
@@ -482,6 +546,11 @@ def make_client(
     search_provider: FakeSearchProvider | None = None,
     catalog: FakeCatalog | None = None,
     store_service: StoreServiceProtocol | None = None,
+    ocr_service: OcrServiceProtocol | None = None,
+    vision_extractor: VisionExtractor | None = None,
+    turnstile_verifier: TurnstileVerifier | None = None,
+    ocr_client_limiter: OcrClientLimiter | None = None,
+    ocr_budget_tracker: OcrBudgetTracker | None = None,
     rate_limiter: RateLimiter | None = None,
     today: date = date(2026, 11, 23),
 ) -> TestClient:
@@ -493,6 +562,11 @@ def make_client(
         catalog=fake_catalog,
         analysis_service=AnalysisService(fake_catalog, today=lambda: today),
         store_service=store_service or FakeStoreService(),
+        ocr_service=ocr_service,
+        vision_extractor=vision_extractor,
+        turnstile_verifier=turnstile_verifier,
+        ocr_client_limiter=ocr_client_limiter,
+        ocr_budget_tracker=ocr_budget_tracker,
         rate_limiter=rate_limiter,
     )
     if with_probe_routes:

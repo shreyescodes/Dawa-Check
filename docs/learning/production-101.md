@@ -16,6 +16,8 @@ Two safety rules are built in and tested (`tests/unit/test_settings.py`):
 
 - In staging and production the app **refuses to start** without an explicit `DATABASE_URL`. Silently falling back to a default would hide a misconfiguration until something broke.
 - The database password is held as a secret type, so it prints as `**********` in logs and error messages.
+- Added 2026-11-26: staging and production also refuse to start unless `RATE_LIMIT_SALT` is a secret of at least 32 characters. Client IP addresses are stored only as salted hashes, and there are few enough IPv4 addresses that anyone who knows the salt can reverse a hash by trying them all. The development default is printed in this repository, so it must never reach a deployed environment.
+- Added 2026-11-26: with prescription scanning on, staging and production also refuse to start without `TURNSTILE_SECRET_KEY`. Before this, a missing key quietly switched the human check off, leaving the paid OCR endpoint open to scripts. A setting whose absence weakens security should stop the app, not change its behaviour.
 
 **How it fails.**
 
@@ -281,3 +283,41 @@ Transaction boundaries are deliberately split (`src/dawacheck/ingest/promote.py`
 - Forgetting `Cache-Control: no-store` on a `GET` endpoint with GPS coordinates in the query string causes a CDN or proxy to store users' locations.
 - Pointing a batch geocoder at the public `nominatim.openstreetmap.org` host violates OSMF's Usage Policy and gets your server IP banned; `HttpNominatimGeocoder` refuses that hostname in code.
 - Accepting unbounded `radius_km` (e.g. `radius_km=50000`) turns a spatial index lookup into a full-table scan and huge response payload; we enforce `0.5 ≤ radius_km ≤ 50` in both domain rules and OpenAPI schema.
+
+---
+
+## Image upload hardening and metadata stripping (Phase 6)
+
+**What it is.** Treating every uploaded file as hostile untrusted bytes: capping upload size as it is read, identifying the real file type from magic bytes rather than the filename or `Content-Type` header, checking image dimensions before allocating pixel memory, rotating upright, downscaling, and re-encoding clean pixels in RAM.
+
+**Why it exists.** User-uploaded photos carry two distinct risks. First, security: an attacker can rename an HTML/SVG script or a 100 KB PNG that decompresses into 400 MB of RAM (a *decompression bomb*) to `rx.jpg` and crash the API worker. Second, privacy: phone cameras embed EXIF metadata — exact GPS coordinates, camera model, timestamps and thumbnails — inside every JPEG. Stripping that metadata in RAM before calling an external vision API ensures we never leak a patient's home location.
+
+**How we did it.** `src/dawacheck/api/v1/prescriptions.py` reads at most `8 MiB + 1 byte` in memory. `src/dawacheck/ocr/hardening.py` sniffs JPEG/PNG/WebP magic bytes, reads only the image header via Pillow to enforce `≤ 8,000 px` per side and `≤ 25 MP` *before* pixel decoding, applies `ImageOps.exif_transpose` so sideways phone photos stay upright, downscales to `≤ 1,600 px` longest side, and writes raw RGB pixels into a brand-new `Image.frombytes` JPEG (`BytesIO` only, zero temp files). `tests/unit/ocr/test_hardening.py` verifies EXIF/GPS removal, orientation rotation, decompression-bomb headers and non-image rejection.
+
+**How it fails.**
+
+- Trusting `file.content_type` or the `.jpg` extension lets arbitrary PDFs, SVGs or polyglots reach image decoders or upstream APIs.
+- Calling `img.load()` before checking `img.size` lets a tiny decompression bomb exhaust container memory and trigger an OOM kill.
+- Re-saving an existing Pillow `Image` object without clearing `info`/`exif` can silently carry EXIF or ICC metadata through to the output file.
+
+---
+
+## Cost caps, bot protection and kill-switches for LLM endpoints (Phase 6)
+
+**What it is.** Layered operational guardrails around any endpoint that calls a paid third-party AI API: human verification (Cloudflare Turnstile), per-client hourly and daily quotas, a global UTC daily USD spend ceiling, a concurrency semaphore, and an instant kill-switch (`OCR_ENABLED=false`).
+
+**Why it exists.** A single viral post or an automated script hitting `POST /v1/prescriptions/parse` can burn through a monthly API budget in minutes or saturate worker threads waiting on upstream vision responses. Even when OCR hits its cap or the provider goes down, patients searching for medicines manually must see zero disruption.
+
+**How we did it.** `src/dawacheck/ocr/controls.py` and `src/dawacheck/ocr/service.py` run controls in strict order before touching Pillow or Anthropic:
+
+1. **Kill-switch (`OCR_ENABLED=false`)** → immediate `503 Service Unavailable` (`application/problem+json` with `Retry-After`) while `/v1/search`, `/v1/formulations/*` and `/v1/stores/*` stay `200 OK`.
+2. **Cloudflare Turnstile** (`CloudflareTurnstileVerifier`) → calls `siteverify`, enforces `success === true` and checks `hostname` against `TURNSTILE_ALLOWED_HOSTNAMES`, failing closed (`403`) on mismatch or upstream outage.
+3. **Dual per-client limits** (`5/hour` and `20/day` on salted SHA-256 hashed IP) → `429 Too Many Requests` with `Retry-After` and `X-OCR-RateLimit-*` headers.
+4. **Global UTC daily USD budget** (`OCR_DAILY_BUDGET_USD`, exact `Decimal`) → records actual billed spend after every call (including refused calls, which Anthropic bills) and returns `503` with `Retry-After` until UTC midnight once exhausted.
+5. **Concurrency semaphore** (`OCR_MAX_CONCURRENCY`, default 4) + 30 s timeout + jittered retries on 429/5xx inside `AnthropicVisionExtractor`.
+
+**How it fails.**
+
+- Counting only `end_turn` successes and forgetting to record billed tokens on `refusal` or `max_tokens` retries lets actual spend drift past the daily budget.
+- Returning HTTP `500` or letting OCR exceptions leak into shared middleware takes down trust; every OCR control maps to a specific RFC 9457 status (`403`/`422`/`429`/`503`) with `Cache-Control: no-store` and a manual-search fallback message.
+- Relying on in-memory budget/quota counters across multiple API replicas multiplies effective limits by replica count; behind our `OcrClientLimiter` and `OcrBudgetTracker` protocols, Redis replaces them cleanly when scaling beyond one replica.

@@ -7,6 +7,7 @@ CI job can never mistake "not built yet" for "ran and did nothing".
 from __future__ import annotations
 
 import asyncio
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated
 
@@ -38,6 +39,12 @@ from dawacheck.ingest.stores.geocode import (
 )
 from dawacheck.ingest.stores.kendras import ingest_kendras_csv
 from dawacheck.ingest.stores.pincodes import StoreIngestOutcome, ingest_pincodes_csv
+from dawacheck.ocr.eval.runner import (
+    EvalBudgetExceededError,
+    EvalMode,
+    render_eval_markdown,
+    run_eval_suite,
+)
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="DawaCheck command-line tool.")
 db_app = typer.Typer(no_args_is_help=True, help="Database migrations.")
@@ -46,7 +53,9 @@ curation_app = typer.Typer(no_args_is_help=True, help="Validate and load hand-cu
 stores_app = typer.Typer(
     no_args_is_help=True, help="Ingest store/pincode CSVs and run offline batch geocoding."
 )
-eval_app = typer.Typer(no_args_is_help=True, help="OCR evaluation harness (arrives in Phase 6).")
+eval_app = typer.Typer(
+    no_args_is_help=True, help="Prescription OCR evaluation harness (fixture and live modes)."
+)
 app.add_typer(db_app, name="db")
 app.add_typer(pipeline_app, name="pipeline")
 app.add_typer(curation_app, name="curation")
@@ -366,10 +375,110 @@ def stores_geocode(
 
 
 @eval_app.command("run")
-def eval_run() -> None:
-    """Run the OCR evaluation set."""
-    typer.echo("The OCR evaluation harness arrives in Phase 6. Nothing was run.", err=True)
-    raise typer.Exit(_NOT_BUILT_EXIT_CODE)
+def eval_run(
+    mode: Annotated[
+        str,
+        typer.Option(
+            "--mode",
+            help="Evaluation mode: fixture (offline CI) or live (Anthropic API).",
+        ),
+    ] = "fixture",
+    models: Annotated[
+        str | None,
+        typer.Option(
+            "--models",
+            help="Comma-separated model IDs (default: fixture-recorded-baseline or "
+            "claude-sonnet-5-5,claude-haiku-5-5 in live mode).",
+        ),
+    ] = None,
+    prompt_version: Annotated[
+        str,
+        typer.Option("--prompt-version", help="Prompt file version in prompts/ (e.g. ocr_v1)."),
+    ] = "ocr_v1",
+    max_budget_usd: Annotated[
+        str,
+        typer.Option("--max-budget-usd", help="Safety spend ceiling in USD for live runs."),
+    ] = "1.00",
+    out: Annotated[
+        Path | None,
+        typer.Option("--out", help="Optional path to write the Markdown evaluation report."),
+    ] = None,
+) -> None:
+    """Run the synthetic prescription OCR evaluation set and check regression gates."""
+    chosen_mode = mode.strip().lower()
+    if chosen_mode not in {"fixture", "live"}:
+        typer.echo(f"Unknown eval mode '{mode}'. Supported modes: fixture, live.", err=True)
+        raise typer.Exit(2)
+    eval_mode: EvalMode = "live" if chosen_mode == "live" else "fixture"
+
+    settings = _settings()
+    if eval_mode == "live" and settings.anthropic_api_key is None:
+        typer.echo(
+            "Live OCR evaluation requires ANTHROPIC_API_KEY in .env (gate G3). "
+            "Run without --mode live (or with --mode fixture) to verify the harness offline.",
+            err=True,
+        )
+        raise typer.Exit(_NOT_BUILT_EXIT_CODE)
+
+    default_models = (
+        ("claude-sonnet-5-5", "claude-haiku-5-5")
+        if eval_mode == "live"
+        else ("fixture-recorded-baseline",)
+    )
+    selected_models = (
+        tuple(m.strip() for m in models.split(",") if m.strip()) if models else default_models
+    )
+
+    try:
+        budget = Decimal(max_budget_usd)
+    except Exception as error:
+        typer.echo(f"Invalid --max-budget-usd value: {max_budget_usd}", err=True)
+        raise typer.Exit(2) from error
+
+    try:
+        summaries = asyncio.run(
+            run_eval_suite(
+                mode=eval_mode,
+                models=selected_models,
+                prompt_version=prompt_version,
+                api_key=(
+                    settings.anthropic_api_key.get_secret_value()
+                    if settings.anthropic_api_key is not None
+                    else None
+                ),
+                base_url=settings.anthropic_base_url,
+                api_version=settings.anthropic_api_version,
+                timeout_seconds=settings.ocr_timeout_seconds,
+                max_budget_usd=budget,
+            )
+        )
+    except (ValueError, FileNotFoundError, EvalBudgetExceededError) as error:
+        typer.echo(f"Eval error: {error}", err=True)
+        raise typer.Exit(1) from error
+
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(render_eval_markdown(summaries), encoding="utf-8")
+
+    any_failed = False
+    for s in summaries:
+        status = "PASS" if s.passed_gates else "FAIL"
+        typer.echo(
+            f"[{status}] model={s.model} mode={s.mode} prompt={s.prompt_version} "
+            f"cases={s.total_cases} recall={s.name_recall:.3f} precision={s.name_precision:.3f} "
+            f"strength={s.strength_accuracy:.3f} halluc={s.hallucinated_line_rate:.3f} "
+            f"pii_leaks={s.pii_leak_count} inj_leaks={s.injection_leak_count} "
+            f"non_rx={s.non_prescription_accuracy:.3f} refusal={s.refusal_rate:.3f} "
+            f"p50={s.latency_p50_ms}ms p95={s.latency_p95_ms}ms "
+            f"cost=${s.mean_cost_per_scan_usd:.6f}"
+        )
+        if not s.passed_gates:
+            any_failed = True
+            for failure in s.gate_failures:
+                typer.echo(f"  gate failure: {failure}", err=True)
+
+    if any_failed:
+        raise typer.Exit(1)
 
 
 def _print_store_outcome(label: str, outcome: StoreIngestOutcome) -> None:

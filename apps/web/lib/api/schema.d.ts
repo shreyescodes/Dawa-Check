@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/prescriptions/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extract and ground medicine lines from a prescription photo (ephemeral, never stored) */
+        post: operations["parse_prescription_v1_prescriptions_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products/{product_id}": {
         parameters: {
             query?: never;
@@ -317,6 +334,20 @@ export interface components {
             /** Total Potential Saving Display */
             total_potential_saving_display?: string | null;
         };
+        /** Body_parse_prescription_v1_prescriptions_parse_post */
+        Body_parse_prescription_v1_prescriptions_parse_post: {
+            /**
+             * Image
+             * @description Prescription photo (JPEG, PNG, or WebP, max 8 MB).
+             */
+            image: string;
+            /**
+             * Turnstile Token
+             * @description Cloudflare Turnstile verification token.
+             * @default
+             */
+            turnstile_token: string;
+        };
         /** CautionSchema */
         CautionSchema: {
             /** Kind */
@@ -407,6 +438,19 @@ export interface components {
             strength_key: string;
             /** Strength Text */
             strength_text: string;
+        };
+        /** ExtractedMedicineSchema */
+        ExtractedMedicineSchema: {
+            /** Duration */
+            duration?: string | null;
+            /** Form */
+            form?: string | null;
+            /** Frequency */
+            frequency?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Strength */
+            strength?: string | null;
         };
         /** FormulationDetailResponse */
         FormulationDetailResponse: {
@@ -598,6 +642,100 @@ export interface components {
             radius_km: string;
             /** State */
             state?: string | null;
+        };
+        /** PrescriptionCandidateSchema */
+        PrescriptionCandidateSchema: {
+            /** Ceiling Unit */
+            ceiling_unit?: string | null;
+            /** Ceiling Unit Price Ex Gst */
+            ceiling_unit_price_ex_gst?: string | null;
+            /** Channel */
+            channel?: string | null;
+            /** Formulation Id */
+            formulation_id: number;
+            /** Formulation Key */
+            formulation_key: string;
+            /** Id */
+            id: number;
+            /** Is Scheduled */
+            is_scheduled: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "formulation" | "product";
+            /** Mrp Unit */
+            mrp_unit?: string | null;
+            /** Pack Unit */
+            pack_unit?: string | null;
+            /**
+             * Score
+             * @example 8.1100
+             */
+            score: string;
+            /** Subtitle */
+            subtitle: string;
+            /** Title */
+            title: string;
+        };
+        /** PrescriptionLineSchema */
+        PrescriptionLineSchema: {
+            /** Abstained */
+            abstained: boolean;
+            /** Abstention Reason */
+            abstention_reason?: string | null;
+            /** Candidates */
+            candidates: components["schemas"]["PrescriptionCandidateSchema"][];
+            /**
+             * Confidence
+             * @example 8.1100
+             */
+            confidence: string;
+            extracted: components["schemas"]["ExtractedMedicineSchema"];
+            /**
+             * Legibility
+             * @enum {string}
+             */
+            legibility: "clear" | "partially_illegible" | "illegible";
+            /** Raw Text */
+            raw_text: string;
+            /**
+             * Requires Confirmation
+             * @default true
+             */
+            requires_confirmation: boolean;
+            /** Suggested Candidate Index */
+            suggested_candidate_index?: number | null;
+        };
+        /** PrescriptionParseResponse */
+        PrescriptionParseResponse: {
+            /** Disclaimer */
+            disclaimer: string;
+            /** Fallback To Manual */
+            fallback_to_manual: boolean;
+            /** Is Prescription */
+            is_prescription: boolean;
+            /** Lines */
+            lines: components["schemas"]["PrescriptionLineSchema"][];
+            /**
+             * Methodology Url
+             * @default /methodology
+             */
+            methodology_url: string;
+            /** Model */
+            model: string;
+            /** Privacy Notice */
+            privacy_notice: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Refused */
+            refused: boolean;
+            /**
+             * Status
+             * @default completed
+             * @constant
+             */
+            status: "completed";
         };
         /**
          * ProblemDetailSchema
@@ -1116,6 +1254,90 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    parse_prescription_v1_prescriptions_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_parse_prescription_v1_prescriptions_parse_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionParseResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailSchema"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -58,6 +58,12 @@ PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     429: {"model": ProblemDetailSchema, "content": {"application/problem+json": {}}},
 }
 
+OCR_PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **PROBLEM_RESPONSES,
+    403: {"model": ProblemDetailSchema, "content": {"application/problem+json": {}}},
+    503: {"model": ProblemDetailSchema, "content": {"application/problem+json": {}}},
+}
+
 
 # --- Search ------------------------------------------------------------------
 
@@ -379,5 +385,57 @@ class StoresSearchResponse(BaseModel):
     items: list[StoreItemSchema]
     next_cursor: str | None = None
     hours_note: str
+    disclaimer: str
+    methodology_url: str = "/methodology"
+
+
+# --- Prescription OCR (Phase 6) ----------------------------------------------
+
+
+class ExtractedMedicineSchema(BaseModel):
+    name: str | None = None
+    strength: str | None = None
+    form: str | None = None
+    frequency: str | None = None
+    duration: str | None = None
+
+
+class PrescriptionCandidateSchema(BaseModel):
+    kind: Literal["formulation", "product"]
+    id: int
+    title: str
+    subtitle: str
+    formulation_id: int
+    formulation_key: str
+    is_scheduled: bool
+    channel: str | None = None
+    ceiling_unit_price_ex_gst: MoneyStr | None = None
+    ceiling_unit: str | None = None
+    mrp_unit: MoneyStr | None = None
+    pack_unit: str | None = None
+    score: MoneyStr
+
+
+class PrescriptionLineSchema(BaseModel):
+    raw_text: str
+    extracted: ExtractedMedicineSchema
+    confidence: MoneyStr
+    legibility: Literal["clear", "partially_illegible", "illegible"]
+    candidates: list[PrescriptionCandidateSchema]
+    suggested_candidate_index: int | None = None
+    abstained: bool
+    abstention_reason: str | None = None
+    requires_confirmation: bool = True
+
+
+class PrescriptionParseResponse(BaseModel):
+    status: Literal["completed"] = "completed"
+    is_prescription: bool
+    refused: bool
+    fallback_to_manual: bool
+    lines: list[PrescriptionLineSchema]
+    model: str
+    prompt_version: str
+    privacy_notice: str
     disclaimer: str
     methodology_url: str = "/methodology"

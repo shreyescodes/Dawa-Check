@@ -50,7 +50,7 @@ All commands run from the repository root. `make help` prints this list from the
 | `make test-all` | Every test with the 80% coverage floor. This is what CI's integration job runs |
 | `make db-reset` | Drop and rebuild the local schema. Refuses outside `APP_ENV=local\|test` |
 | `make web-check` | Web lint, type check (`next typegen && tsc`) and production build |
-| `make eval` | OCR evaluation. Stub until Phase 6: exits 2 |
+| `make eval` | Run the 16-case synthetic OCR evaluation harness in offline fixture mode (`dawacheck eval run --mode live` benchmarks Anthropic models once `ANTHROPIC_API_KEY` is set) |
 | `make pipeline SOURCE=…` | Run the data pipeline for one source (e.g. `make pipeline SOURCE=nppa PIPELINE_FLAGS=--offline`). Jan Aushadhi exits 2 until gate G1 clears |
 | `make api-client` | Export `tests/golden/openapi.json` and regenerate `apps/web/lib/api/schema.d.ts` via `openapi-typescript` |
 | `make bench-search` | Run the 10× synthetic corpus PostgreSQL search benchmark (`analysis/bench_search.py`, ADR-002) |

@@ -14,7 +14,19 @@ import structlog
 from dawacheck.core.config import Environment, Settings
 from dawacheck.core.logging import configure_logging
 
-_ENV_VARS = ("APP_ENV", "DATABASE_URL", "LOG_LEVEL", "LOG_FORMAT", "READINESS_TIMEOUT_SECONDS")
+_ENV_VARS = (
+    "APP_ENV",
+    "DATABASE_URL",
+    "LOG_LEVEL",
+    "LOG_FORMAT",
+    "READINESS_TIMEOUT_SECONDS",
+    "RATE_LIMIT_SALT",
+    "OCR_ENABLED",
+    "TURNSTILE_SECRET_KEY",
+    "TURNSTILE_ALLOWED_HOSTNAMES",
+    "ANTHROPIC_API_KEY",
+    "OCR_DAILY_BUDGET_USD",
+)
 
 
 @pytest.fixture(autouse=True)

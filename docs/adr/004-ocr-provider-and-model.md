@@ -1,7 +1,7 @@
 # ADR-004: Which vision model reads prescriptions
 
-- **Status:** Proposed (Phase 0). Decided in Phase 6 from the eval harness.
-- **Date:** 2026-11-11
+- **Status:** Proposed (Phase 0; Phase 6 runtime and eval harness complete, awaiting Gate G3 live API key run).
+- **Date:** 2026-11-11 (updated 2026-11-24)
 
 ## Context
 
@@ -39,6 +39,11 @@ Fixed regardless of model:
 
 ## Open items
 
-- `TODO(verify)` in Phase 6, against the live API reference: sampling-parameter rejection, forced-tool-choice rejection and thinking controls on the chosen model.
-- Run the Phase 0 kit once a key exists, to give this ADR a first measured row.
+- Verified against Anthropic's live Messages API documentation on 2026-11-24 (Gate G8 closed): `output_config.format` (`type: "json_schema"`) is implemented in `src/dawacheck/ocr/anthropic_client.py` with no sampling parameters, `cache_control: {"type": "ephemeral"}` on the static versioned system prompt (`prompts/ocr_v1.txt`), post-call Pydantic length validation, explicit `stop_reason` branching (`max_tokens` retries once; `refusal` never retries), and exact `Decimal` USD cost logging.
+- The 16-case synthetic eval harness and regression gates (`dawacheck eval run`, `make eval`) are implemented and verified offline in fixture mode (`docs/eval/baseline-fixture.md`).
+- **Remaining blocker to accept this ADR (Gate G3):** Place a spend-limited `ANTHROPIC_API_KEY` in `.env` and run:
+  ```bash
+  uv run dawacheck eval run --mode live --models claude-sonnet-5-5,claude-haiku-5-5 --out docs/eval/live-baseline.md
+  ```
+  Then compare measured accuracy, latency and cost per scan and update this ADR's status to **Accepted**.
 - Whether to enable the provider's refusal fallback, which would route a declined scan to a second model at that model's price.
