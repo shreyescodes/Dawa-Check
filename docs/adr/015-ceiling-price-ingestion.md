@@ -26,7 +26,7 @@ Furthermore, parsing plain extracted text from S.O. 1575(E) in Phase 2 revealed 
 Option A.
 
 - `data/sources/nppa.csv` lists every notification (`series`, `notification_ref`, `notified_on`, `effective_from`, `url`, `fixture_path`, `expected_rows`, `nlem_ref`, `notes`). Entries are validated by Pydantic and processed in chronological order `(effective_from, notified_on)`.
-- `Fetcher` (`src/dawacheck/ingest/http.py`) downloads only listed HTTPS URLs, identifies itself as `DawaCheck-pipeline/0.1.0 (+https://github.com/shreyescodes/Dawa-Check)`, enforces ≤ 1 request/second, forbids redirects, caps response size at 50 MB and sends `If-None-Match` / `If-Modified-Since`.
+- `Fetcher` (`src/dawacheck/ingest/http.py`) downloads only listed HTTPS URLs, identifies itself as `DawaCheck-pipeline/0.1.0 (+https://github.com/shreyescodes)` (the owner's public profile; the repository is private), enforces ≤ 1 request/second, forbids redirects, caps response size at 50 MB and sends `If-None-Match` / `If-Modified-Since`.
 - `extract_nppa_pdf` (`src/dawacheck/ingest/nppa/extract.py`) reads each PDF's drawn column and row borders (`re` rectangles) plus positioned text spans to extract the exact 7 cells `(1)..(6b)`. Its schema contract requires the English table header, the expected `S.O.` reference, 8 column grid lines, contiguous serials `1..N` and the `Notes:` terminator; any drift raises `SchemaContractError`.
 - Regulatory ratio notes (S.O. 1575(E) notes (h) Enoxaparin, (i) Paclitaxel, (j) Budesonide) are expressed in a cited curation file (`data/curation/ceiling_ratio_rules.csv`) rather than hardcoded in Python.
 - Unreadable or pack-specific rows are routed to `match_review_queue` with their exact extracted columns and reason; none are dropped.

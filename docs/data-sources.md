@@ -146,4 +146,4 @@ Limits of that test: the 40 names are my selection, not a sales-weighted sample;
 
 ## Politeness and identification
 
-The pipeline identifies itself as `DawaCheck-pipeline/0.1.0 (+https://github.com/shreyescodes/Dawa-Check)` (`src/dawacheck/ingest/http.py`, approved 2026-11-22), limits itself to ≤ 1 request/second, forbids redirects, sends `If-None-Match` / `If-Modified-Since` conditional headers, and only downloads URLs explicitly listed in `data/sources/nppa.csv` (ADR-015).
+The pipeline identifies itself as `DawaCheck-pipeline/0.1.0 (+https://github.com/shreyescodes)` (`src/dawacheck/ingest/http.py`; changed on 2026-11-26 from the repository link, which is private and so unreachable for a site operator, to the owner's public GitHub profile), limits itself to ≤ 1 request/second, forbids redirects, sends `If-None-Match` / `If-Modified-Since` conditional headers, and only downloads URLs explicitly listed in `data/sources/nppa.csv` (ADR-015).

@@ -28,6 +28,8 @@ class Environment(StrEnum):
 
 
 _DEPLOYED = frozenset({Environment.STAGING, Environment.PRODUCTION})
+# Public in this repository, so only fit for local development and tests.
+LOCAL_RATE_LIMIT_SALT = "local-dev-rate-limit-salt"
 
 
 class Settings(BaseSettings):
@@ -45,7 +47,7 @@ class Settings(BaseSettings):
     readiness_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
     rate_limit_requests: int = Field(default=120, gt=0, le=10_000)
     rate_limit_window_seconds: int = Field(default=60, gt=0, le=3600)
-    rate_limit_salt: SecretStr = SecretStr("local-dev-rate-limit-salt")
+    rate_limit_salt: SecretStr = SecretStr(LOCAL_RATE_LIMIT_SALT)
 
     @field_validator("database_url")
     @classmethod
@@ -61,6 +63,20 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"DATABASE_URL must be set explicitly when APP_ENV is {self.app_env.value}; "
                 "refusing to fall back to the local development database"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _deployed_environments_need_a_secret_salt(self) -> Self:
+        """Client IPs are hashed with this salt. With a public salt the hashes are reversible,
+        because there are few enough IPv4 addresses to try them all."""
+        if self.app_env in _DEPLOYED and (
+            self.rate_limit_salt.get_secret_value() == LOCAL_RATE_LIMIT_SALT
+            or len(self.rate_limit_salt.get_secret_value()) < 32
+        ):
+            raise ValueError(
+                f"RATE_LIMIT_SALT must be set to a secret of at least 32 characters when "
+                f"APP_ENV is {self.app_env.value}"
             )
         return self
 

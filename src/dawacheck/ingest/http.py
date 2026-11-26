@@ -20,7 +20,9 @@ import httpx2
 
 from dawacheck import __version__
 
-CONTACT_URL = "https://github.com/shreyescodes/Dawa-Check"
+# The owner's public GitHub profile. The repository itself is private, so a link
+# to it would be a dead end for a site operator (decided 2026-11-26).
+CONTACT_URL = "https://github.com/shreyescodes"
 USER_AGENT = f"DawaCheck-pipeline/{__version__} (+{CONTACT_URL})"
 MIN_SECONDS_BETWEEN_REQUESTS = 1.0
 MAX_BYTES = 50 * 1024 * 1024
