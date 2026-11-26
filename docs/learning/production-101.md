@@ -16,6 +16,7 @@ Two safety rules are built in and tested (`tests/unit/test_settings.py`):
 
 - In staging and production the app **refuses to start** without an explicit `DATABASE_URL`. Silently falling back to a default would hide a misconfiguration until something broke.
 - The database password is held as a secret type, so it prints as `**********` in logs and error messages.
+- Added 2026-11-26: staging and production also refuse to start unless `RATE_LIMIT_SALT` is a secret of at least 32 characters. Client IP addresses are stored only as salted hashes, and there are few enough IPv4 addresses that anyone who knows the salt can reverse a hash by trying them all. The development default is printed in this repository, so it must never reach a deployed environment.
 
 **How it fails.**
 
