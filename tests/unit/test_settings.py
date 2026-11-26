@@ -9,6 +9,7 @@ from dawacheck.core.config import Environment, Settings
 
 PROD_URL = "postgresql://app:s3cr3t-pass@db.example.internal:5432/dawacheck"
 PROD_SALT = "a-deployed-salt-that-is-at-least-32-characters"
+TURNSTILE_PLACEHOLDER = "0x-turnstile-test-secret"
 
 
 def test_defaults_are_safe_for_local_development() -> None:
@@ -24,6 +25,7 @@ def test_environment_variables_are_read(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("DATABASE_URL", PROD_URL)
     monkeypatch.setenv("RATE_LIMIT_SALT", PROD_SALT)
+    monkeypatch.setenv("TURNSTILE_SECRET_KEY", TURNSTILE_PLACEHOLDER)
     monkeypatch.setenv("LOG_LEVEL", "WARNING")
     s = Settings(_env_file=None)
     assert s.app_env is Environment.PRODUCTION
@@ -44,6 +46,7 @@ def test_production_starts_with_an_explicit_database_url() -> None:
         app_env=Environment.PRODUCTION,
         database_url=PROD_URL,
         rate_limit_salt=PROD_SALT,
+        turnstile_secret_key=TURNSTILE_PLACEHOLDER,
     )
     assert s.app_env is Environment.PRODUCTION
 
@@ -74,6 +77,7 @@ def test_the_database_password_never_appears_in_repr_or_str() -> None:
         app_env=Environment.PRODUCTION,
         database_url=PROD_URL,
         rate_limit_salt=PROD_SALT,
+        turnstile_secret_key=TURNSTILE_PLACEHOLDER,
     )
     assert "s3cr3t-pass" not in repr(s)
     assert "s3cr3t-pass" not in str(s)
@@ -92,6 +96,7 @@ def test_api_docs_are_only_served_locally() -> None:
         app_env=Environment.PRODUCTION,
         database_url=PROD_URL,
         rate_limit_salt=PROD_SALT,
+        turnstile_secret_key=TURNSTILE_PLACEHOLDER,
     )
     assert prod.docs_enabled is False
 
@@ -123,6 +128,29 @@ def test_the_salt_never_appears_in_repr() -> None:
         app_env=Environment.PRODUCTION,
         database_url=PROD_URL,
         rate_limit_salt=PROD_SALT,
+        turnstile_secret_key=TURNSTILE_PLACEHOLDER,
     )
     assert PROD_SALT not in repr(s)
     assert PROD_SALT not in s.model_dump_json()
+
+
+@pytest.mark.parametrize("env", [Environment.STAGING, Environment.PRODUCTION])
+def test_deployed_ocr_refuses_to_start_without_turnstile(env: Environment) -> None:
+    """Otherwise the paid OCR endpoint would silently accept every request."""
+    with pytest.raises(ValidationError, match="TURNSTILE_SECRET_KEY"):
+        Settings(_env_file=None, app_env=env, database_url=PROD_URL, rate_limit_salt=PROD_SALT)
+
+
+def test_deployed_without_ocr_needs_no_turnstile() -> None:
+    s = Settings(
+        _env_file=None,
+        app_env=Environment.PRODUCTION,
+        database_url=PROD_URL,
+        rate_limit_salt=PROD_SALT,
+        ocr_enabled=False,
+    )
+    assert s.ocr_enabled is False
+
+
+def test_local_development_runs_without_turnstile() -> None:
+    assert Settings(_env_file=None).turnstile_secret_key is None

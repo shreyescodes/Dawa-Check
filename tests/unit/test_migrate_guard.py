@@ -9,6 +9,7 @@ from dawacheck.db import migrate
 
 # Port 1: if the guard failed, the test would error on a connection attempt instead of passing.
 UNREACHABLE = "postgresql://u:p@127.0.0.1:1/none"
+TURNSTILE_PLACEHOLDER = "not-a-real-turnstile-key"
 
 
 @pytest.mark.parametrize("env", [Environment.STAGING, Environment.PRODUCTION])
@@ -18,6 +19,7 @@ def test_reset_is_refused_in_deployed_environments(env: Environment) -> None:
         app_env=env,
         database_url=UNREACHABLE,
         rate_limit_salt="x" * 32,
+        turnstile_secret_key=TURNSTILE_PLACEHOLDER,
     )
 
     with pytest.raises(PermissionError, match="refusing to reset"):

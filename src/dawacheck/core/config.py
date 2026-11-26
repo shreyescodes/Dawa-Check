@@ -99,6 +99,17 @@ class Settings(BaseSettings):
             )
         return self
 
+    @model_validator(mode="after")
+    def _deployed_ocr_needs_turnstile(self) -> Self:
+        """Without a secret the app would fall back to accepting every request, leaving the
+        paid OCR endpoint open to scripts (CLAUDE.md non-negotiable 8)."""
+        if self.app_env in _DEPLOYED and self.ocr_enabled and self.turnstile_secret_key is None:
+            raise ValueError(
+                f"TURNSTILE_SECRET_KEY must be set when OCR is enabled and APP_ENV is "
+                f"{self.app_env.value}; set OCR_ENABLED=false to run without prescription scanning"
+            )
+        return self
+
     @property
     def async_database_url(self) -> str:
         """The database URL with the asyncpg driver, whatever scheme the host supplied."""
