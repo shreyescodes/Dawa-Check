@@ -80,6 +80,29 @@ next typegen && tsc --noEmit: passed
 next build: ✓ Compiled successfully in 446ms · Finished TypeScript in 1070ms
 ```
 
+## Cross-check on 2026-11-26
+
+Phases 2 to 6 were checked against the specification and the standing orders before this pull request was opened. Findings and what was done:
+
+| Finding | Action |
+|---|---|
+| CI on `main` red since pull request #9; every Dependabot pull request failing | Test-order bug: a migration test assumed a database already at the latest migration. Fixed in pull request #11 with a fixture that starts every integration test there; merged into this branch |
+| Staging and production would start with the public development salt for IP hashing | Pull request #11: deployed environments now require a secret salt of at least 32 characters |
+| With OCR on and no `TURNSTILE_SECRET_KEY`, the app silently accepted every request | This branch: staging and production refuse to start in that state (`OCR_ENABLED=false` remains possible) |
+| Tests could pick up OCR and Turnstile variables from the developer's shell | This branch: those variables are cleared for every test |
+| The pipeline's contact link pointed at the private repository | Pull request #11: it now points to the owner's public GitHub profile |
+| Dependabot proposed Python 3.15 and major TypeScript and ESLint upgrades | Pull request #11 limits it to minor and patch releases; #3 and #4 closed with an explanation |
+| Phase 6 had never run in CI | This pull request |
+
+Verified on this branch after the fixes, from an empty test database:
+
+```
+make check      500 passed, 25 deselected; lint, mypy --strict and contracts clean
+make test-all   525 passed; Required test coverage of 80% reached. Total coverage: 92.07%
+make web-check  lint, types and production build passed
+make eval       [PASS] fixture mode, 16 cases (harness check, not a model measurement)
+```
+
 ## Known gaps
 
 - **Live model evaluation & ADR-004 acceptance (Gate G3):** requires a spend-limited `ANTHROPIC_API_KEY` in `.env` to run `uv run dawacheck eval run --mode live --models claude-sonnet-5-5,claude-haiku-5-5 --out docs/eval/live-baseline.md` and benchmark real accuracy, latency and cost per scan.

@@ -61,6 +61,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started · ⛔ blocked by a gate
 
 ## Backlog (out of the current phase; one line each)
 
+- Branch protection on `main` (require a pull request and all five CI checks): GitHub refuses it for a private repository on the free plan (checked 2026-11-26). Turn it on when the repository goes public at launch, or with GitHub Pro. Until then, merge only with green checks.
 - Ingest the separately notified ceiling prices (stents, IV fluids and similar): needed before R1 can cover injections.
 - Ingest NPPA's revised anti-cancer MRP lists: the only official brand-level MRPs found.
 - Ingest retail-price notifications for new drugs: official manufacturer-level prices.
